@@ -15,7 +15,7 @@ export function Minimap() {
 
   return (
     <div className="minimap" aria-label="Gallery floor plan">
-      <svg viewBox="-4 -4 108 108" role="img" aria-label="Floor plan with four rooms">
+      <svg viewBox="-4 -4 108 108" role="img" aria-label="Floor plan with six rooms">
         {SPACES.map((room) => (
           <rect
             key={room.id}

@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { SITE } from "@/data/copy";
 import { EDITORIAL } from "@/data/rooms";
-import { EditorialNav } from "@/components/ui/EditorialNav";
 import { CollectionIndex } from "@/components/ui/CollectionIndex";
 import { Reveal } from "@/components/ui/Reveal";
 import { MenuTabs } from "@/components/ui/MenuTabs";
@@ -10,7 +9,6 @@ import { MenuTabs } from "@/components/ui/MenuTabs";
 export default function MenuPage() {
   return (
     <main className="editorial-page">
-      <EditorialNav crumb="COLLECTION" />
       <Reveal>
         <section className="editorial-hero menu-hero">
           <Image src={EDITORIAL.menu} alt="Landscape of the Ethiopian highlands" fill priority sizes="100vw" />

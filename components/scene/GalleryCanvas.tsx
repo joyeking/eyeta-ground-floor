@@ -17,13 +17,15 @@ export function GalleryCanvas() {
       flat
       dpr={[1, 2]}
       gl={{ antialias: true, powerPreference: "high-performance" }}
-      camera={{ fov: 62, near: 0.1, far: 60, position: [4.5, 1.55, 7.8] }}
+      camera={{ fov: 62, near: 0.1, far: 80, position: [4.5, 1.55, 7.8] }}
       style={{ background: room.palette.bg, transition: "background 900ms ease" }}
       onPointerMissed={() => useGallery.getState().closeInspect()}
     >
       <color attach="background" args={[room.palette.bg]} />
-      <fog attach="fog" args={[room.palette.bg, 8, 24]} />
-      <ambientLight intensity={0.85} />
+      <fog attach="fog" args={[room.palette.bg, 20, 68]} />
+      <ambientLight intensity={3.1} />
+      <hemisphereLight args={["#ffffff", "#ded9cd", 1.3]} />
+      <directionalLight position={[8, 14, 6]} intensity={0.75} />
       <Suspense fallback={null}>
         <FloorPlan />
         {ARTWORKS.map((art) => (

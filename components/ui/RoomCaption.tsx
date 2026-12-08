@@ -27,16 +27,22 @@ export function RoomCaption() {
 
   return (
     <div className="room-caption">
-      <p className="eyebrow">{room.kicker}</p>
-      <h2 className="room-title">{room.label}</h2>
-      <a className="room-link" href="#rooms">VIEW THE ROOM →</a>
-      <div className="room-nav">
-        <button type="button" aria-label="Previous room" onClick={() => rotate(-1)}>←</button>
-        <button type="button" aria-label="Next room" onClick={() => rotate(1)}>→</button>
+      <div className="room-copy">
+        <p className="eyebrow">{room.kicker}</p>
+        <h2 className="room-title">{room.label}</h2>
       </div>
-      <p className="walk-hint" aria-live="polite">
-        {hints.map((h) => <span key={h}>{h}</span>)}
-      </p>
+      <div className="room-controls">
+        <a className="room-link" href="#rooms">VIEW THE ROOM →</a>
+        <div className="room-nav">
+          <button type="button" aria-label="Previous room" onClick={() => rotate(-1)}>←</button>
+          <button type="button" aria-label="Next room" onClick={() => rotate(1)}>→</button>
+        </div>
+        {(inspectedId || detailOpen) && (
+          <p className="walk-hint" aria-live="polite">
+            {hints.map((h) => <span key={h}>{h}</span>)}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

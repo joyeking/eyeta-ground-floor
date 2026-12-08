@@ -2,11 +2,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { ARTISTS } from "@/data/copy";
+import { ABOUT, ARTISTS } from "@/data/copy";
 import { ARTWORKS, SPACES } from "@/data/rooms";
 import { ARTIST_PROFILES } from "@/data/artistWorks";
 
-const TABS = ["ARTIST", "ART WORK", "EXHIBITIONS"] as const;
+const TABS = ["ARTIST", "ABOUT", "ART WORK", "EXHIBITIONS"] as const;
 
 function WorkLink({ art }: { art: (typeof ARTWORKS)[number] }) {
   return (
@@ -55,6 +55,24 @@ export function MenuTabs() {
               </article>
             );
           })}
+        </div>
+      )}
+
+
+      {tab === "ABOUT" && (
+        <div className="editorial-card about-tab">
+          <p className="eyebrow">{ABOUT.kicker}</p>
+          <h2 className="section-serif">{ABOUT.title}</h2>
+          <p className="body-copy">{ABOUT.body}</p>
+          <div className="badge-row">
+            {ABOUT.badges.map((badge) => <span className="badge" key={badge}>{badge}</span>)}
+          </div>
+          <div className="cta-row">
+            <Link href="/reservation" className="pill">{ABOUT.ctas[0]}</Link>
+            <Link href="/" className="text-link">{ABOUT.ctas[1]} →</Link>
+          </div>
+          <h3 className="section-serif about-story-title">{ABOUT.storyTitle}</h3>
+          <p className="body-copy">{ABOUT.story}</p>
         </div>
       )}
 
