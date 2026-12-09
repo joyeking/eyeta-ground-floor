@@ -346,3 +346,10 @@ button { cursor: pointer; }
 .collection-index-arrow { color: var(--ochre); font-size: 16px; }
 .reveal { opacity: 0; transform: translateY(22px); transition: opacity .85s ease, transform .85s ease; }
 .reveal.revealed { opacity: 1; transform: none; }
+/* menu page: stacked sections; main menu overlay hosts the tabs */
+.menu-page-sections { display: grid; gap: 40px; padding: 12px 6vw 28px; }
+.menu-section-title { font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 3.4vw, 42px); letter-spacing: .08em; margin: 0 0 18px; }
+.overlay-nav.primary { margin-top: 0; margin-bottom: 8px; padding-bottom: 22px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.overlay-nav.primary a:hover, .overlay-nav.primary a:focus-visible { color: var(--ochre); }
+.menu-overlay .menu-tabs { padding: 24px 0 40px; }
+.menu-overlay .about-tab { background: rgba(18,18,17,.7); }
