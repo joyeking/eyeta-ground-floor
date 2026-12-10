@@ -49,7 +49,7 @@ export default function AboutPage() {
       <Reveal>
         <section className="editorial-card journey-cta">
           <p className="eyebrow centered">THE GALLERY</p>
-          <p className="body-copy">Six rooms, one long hall and forty-one works — walk through them from wherever you are.</p>
+          <p className="body-copy">Three connected zones — the Grand Entrance Hall, the Curved Promenade and the Domed Rotunda — and forty-one works. Walk through them from wherever you are.</p>
           <Link href="/" className="pill">ENTER THE JOURNEY →</Link>
         </section>
       </Reveal>

@@ -16,13 +16,14 @@ export function Artwork({ art }: { art: ArtworkType }) {
   const setDetailOpen = useGallery((s) => s.setDetailOpen);
   const anchor = useMemo(() => progressNearPoint(art.position[0], art.position[2]), [art.position]);
   const [w, h] = art.size;
-  // Fixed architectural bay sizes — not cut to each frame.
-  const bays = art.roomId === "hall"
-    ? [
-        { offset: -0.84, width: 1.55, height: 2.4 },
-        { offset: 0.84, width: 1.55, height: 2.4 },
-      ]
-    : [{ offset: 0, width: 2.7, height: 2.65 }];
+  // Fixed architectural bay sizes — proportional to the setting, not the frame.
+  // Alcoves/niches get a tall lit recess panel; curved partitions are bare linen.
+  const bays =
+    art.bay === "alcove" || art.bay === "niche"
+      ? []
+        : art.bay === "partition"
+          ? []
+          : [{ offset: 0, width: 2.7, height: 2.65, dy: 0 }];
 
   texture.colorSpace = "srgb";
   texture.anisotropy = 4;
@@ -48,26 +49,26 @@ export function Artwork({ art }: { art: ArtworkType }) {
     >
       {/* Standard lit exhibition bays with concealed vertical LEDs. */}
       {bays.map((bay, bayIndex) => (
-        <group key={bayIndex} position={[bay.offset, 0, -0.055]}>
+        <group key={bayIndex} position={[bay.offset, (bay as { dy?: number }).dy ?? 0, -0.055]}>
           <mesh position={[0.035, -0.035, -0.008]}>
             <planeGeometry args={[bay.width + 0.16, bay.height + 0.16]} />
             <meshBasicMaterial color="#000000" transparent opacity={0.07} depthWrite={false} />
           </mesh>
           <mesh>
             <planeGeometry args={[bay.width, bay.height]} />
-            <meshBasicMaterial color="#b9b7b1" toneMapped={false} />
+            <meshBasicMaterial color="#d6cebe" toneMapped={false} />
           </mesh>
           {[-1, 1].map((side) => (
             <group key={side} position={[side * (bay.width / 2 - 0.045), 0, 0.006]}>
               <mesh>
                 <planeGeometry args={[0.018, bay.height - 0.04]} />
-                <meshBasicMaterial color="#f6f3ec" toneMapped={false} />
+                <meshBasicMaterial color="#ede4d2" toneMapped={false} />
               </mesh>
               <mesh position={[0, 0, 0.008]} rotation={[0, -side * 0.45, 0]}>
                 <planeGeometry args={[0.1, bay.height - 0.12]} />
                 <meshBasicMaterial
                   map={glow}
-                  color="#ffa96b"
+                  color="#ffd9ae"
                   transparent
                   opacity={0.1}
                   blending={THREE.AdditiveBlending}

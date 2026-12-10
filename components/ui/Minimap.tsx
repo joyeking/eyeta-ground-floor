@@ -1,49 +1,71 @@
 "use client";
-import { SPACES, DOORWAYS } from "@/data/rooms";
-import { planBounds } from "@/lib/geometry";
-import { pointAtProgress } from "@/lib/route";
+import { ALCOVE_X, NICHE_ANGLES, PARTITIONS, ROTUNDA, ROUTE_POINTS, SPACES } from "@/data/rooms";
 import { useGallery } from "@/lib/store";
 
+const rad = (deg: number) => (deg * Math.PI) / 180;
+function arcPath(cx: number, cz: number, r: number, from: number, to: number, step = 9) {
+  const pts: string[] = [];
+  for (let a = from; a <= to; a += step) {
+    const x = cx + r * Math.cos(rad(a));
+    const y = cz + r * Math.sin(rad(a));
+    pts.push((pts.length ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2));
+  }
+  return pts.join(" ");
+}
+const routePath = ROUTE_POINTS.map(([x, z], i) => (i ? "L" : "M") + x + " " + z).join(" ");
+
 export function Minimap() {
-  const progress = useGallery((s) => s.progress);
   const activeRoomId = useGallery((s) => s.activeRoomId);
+  const visitorPos = useGallery((s) => s.visitorPos);
   const requestJump = useGallery((s) => s.requestJump);
-  const bounds = planBounds(SPACES);
-  const px = (x: number) => ((x - bounds.minX) / bounds.w) * 100;
-  const py = (z: number) => ((z - bounds.minZ) / bounds.h) * 100;
-  const pos = pointAtProgress(progress);
+  const [vx, vz] = visitorPos;
+  const room = (id: string) => SPACES.find((s) => s.id === id)!;
+  const jump = (id: string) => { const r = room(id); requestJump(r.viewPoint[0], r.viewPoint[1]); };
 
   return (
     <div className="minimap" aria-label="Gallery floor plan">
-      <svg viewBox="-4 -4 108 108" role="img" aria-label="Floor plan with six rooms">
-        {SPACES.map((room) => (
-          <rect
-            key={room.id}
-            x={px(room.min[0])}
-            y={py(room.min[1])}
-            width={((room.max[0] - room.min[0]) / bounds.w) * 100}
-            height={((room.max[1] - room.min[1]) / bounds.h) * 100}
-            className={room.id === activeRoomId ? "room active" : "room"}
-            onClick={() => requestJump(room.center[0], room.center[1])}
-            tabIndex={0}
-            role="button"
-            aria-label={"Go to " + room.name}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") requestJump(room.center[0], room.center[1]);
-            }}
-          />
-        ))}
-        {DOORWAYS.map((d) => (
-          <line
-            key={d.between.join("-")}
-            x1={px(d.at[0]) - 2}
-            y1={py(d.at[1]) + 2}
-            x2={px(d.at[0]) + 2}
-            y2={py(d.at[1]) - 2}
-            className="doorway"
-          />
-        ))}
-        <circle cx={px(pos.x)} cy={py(pos.z)} r="3.2" className="visitor" />
+      <svg viewBox="-1.5 -0.5 100 21" role="img" aria-label="Floor plan: Grand Entrance Hall, Curved Promenade and Domed Rotunda">
+        {/* Zone shapes */}
+        <g className="room-zone" onClick={() => jump("ballroom")} role="button" tabIndex={0} aria-label="Go to Grand Entrance Hall"
+           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") jump("ballroom"); }}>
+          <rect x={0} y={3} width={30} height={14} className={activeRoomId === "ballroom" ? "room active" : "room"} />
+          {ALCOVE_X.map((x) => (
+            <g key={x}>
+              <rect x={x - 1.8} y={1.7} width={3.6} height={1.3} className="alcove" />
+              <rect x={x - 1.8} y={17} width={3.6} height={1.3} className="alcove" />
+            </g>
+          ))}
+        </g>
+        <rect x={30} y={6} width={6} height={8} className="room corridor" onClick={() => jump("promenade")} />
+        <g className="room-zone" onClick={() => jump("promenade")} role="button" tabIndex={0} aria-label="Go to Curved Promenade"
+           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") jump("promenade"); }}>
+          <rect x={36} y={1} width={30} height={18} rx={4} className={activeRoomId === "promenade" ? "room active" : "room"} />
+          {PARTITIONS.map((p) => (
+            <path key={p.id} d={arcPath(p.centre[0], p.centre[1], p.radius, p.from, p.to)} className="partition" fill="none" />
+          ))}
+        </g>
+        <rect x={66} y={8} width={6} height={4} className="room corridor" onClick={() => jump("rotunda")} />
+        <g className="room-zone" onClick={() => jump("rotunda")} role="button" tabIndex={0} aria-label="Go to Domed Rotunda"
+           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") jump("rotunda"); }}>
+          <circle cx={ROTUNDA.centre[0]} cy={ROTUNDA.centre[1]} r={ROTUNDA.radius} className={activeRoomId === "rotunda" ? "room active" : "room"} />
+          {NICHE_ANGLES.map((a) => (
+            <circle key={a} cx={ROTUNDA.centre[0] + 8.4 * Math.cos(rad(a))} cy={ROTUNDA.centre[1] + 8.4 * Math.sin(rad(a))} r={0.55} className="niche-dot" />
+          ))}
+          <circle cx={ROTUNDA.centre[0]} cy={ROTUNDA.centre[1]} r={2.4} className="plinth" />
+        </g>
+        <rect x={89} y={5} width={8} height={10} className="room garden" rx={1} />
+        {/* Doorway gaps */}
+        <line x1={0} y1={8.2} x2={0} y2={11.8} className="doorway" />
+        <line x1={30} y1={8.2} x2={30} y2={11.8} className="doorway" />
+        <line x1={36} y1={8} x2={36} y2={12} className="doorway" />
+        <line x1={66} y1={8} x2={66} y2={12} className="doorway" />
+        <line x1={89} y1={8} x2={89} y2={12} className="doorway" />
+        {/* Guided route + visitor */}
+        <path d={routePath} className="route-line" fill="none" />
+        <circle cx={vx} cy={vz} r={0.85} className="visitor" />
+        <text x={15} y={9} className="minimap-text" textAnchor="middle">BALLROOM</text>
+        <text x={51} y={9} className="minimap-text" textAnchor="middle">PROMENADE</text>
+        <text x={80} y={9} className="minimap-text" textAnchor="middle">ROTUNDA</text>
       </svg>
       <span className="minimap-label">FLOOR PLAN</span>
     </div>

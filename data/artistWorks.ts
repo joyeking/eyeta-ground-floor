@@ -52,7 +52,7 @@ export const ARTIST_PROFILES: ArtistProfile[] = [
     bio: "An expressionist master whose large, emotionally charged canvases capture the vivid spirit and social landscape of contemporary Ethiopia.",
     portrait: "/images/artist-julie.webp",
     works: [],
-    note: "Works by Julie Mehretu are being added to the collection. Meanwhile, explore the Contemporary Voices room in the gallery.",
+    note: "Works by Julie Mehretu are being added to the collection. Meanwhile, explore the Curved Promenade in the gallery.",
   },
 ];
 

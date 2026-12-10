@@ -8,7 +8,7 @@ export function RoomCaption() {
   const activeRoomId = useGallery((s) => s.activeRoomId);
   const inspectedId = useGallery((s) => s.inspectedId);
   const detailOpen = useGallery((s) => s.detailOpen);
-  const rotate = useGallery((s) => s.rotate);
+  const requestJump = useGallery((s) => s.requestJump);
   const [touch, setTouch] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(hover: none)");
@@ -19,6 +19,11 @@ export function RoomCaption() {
   }, []);
 
   const room = SPACES.find((r) => r.id === activeRoomId) ?? SPACES[0];
+  const roomIndex = SPACES.findIndex((r) => r.id === room.id);
+  const goRoom = (dir: 1 | -1) => {
+    const next = SPACES[(roomIndex + dir + SPACES.length) % SPACES.length];
+    requestJump(next.viewPoint[0], next.viewPoint[1]);
+  };
   const hints = detailOpen
     ? ["CLICK A WORK TO SEE ITS DETAILS", "ESC OR CLICK AWAY TO STEP BACK"]
     : inspectedId
@@ -34,8 +39,8 @@ export function RoomCaption() {
       <div className="room-controls">
         <a className="room-link" href="#rooms">VIEW THE ROOM →</a>
         <div className="room-nav">
-          <button type="button" aria-label="Previous room" onClick={() => rotate(-1)}>←</button>
-          <button type="button" aria-label="Next room" onClick={() => rotate(1)}>→</button>
+          <button type="button" aria-label="Previous room" onClick={() => goRoom(-1)}>←</button>
+          <button type="button" aria-label="Next room" onClick={() => goRoom(1)}>→</button>
         </div>
         {(inspectedId || detailOpen) && (
           <p className="walk-hint" aria-live="polite">

@@ -20,7 +20,7 @@ function makeGlow() {
 
 const trackMat = new THREE.MeshStandardMaterial({ color: "#2d2d2b", metalness: 0.55, roughness: 0.45 });
 const housingMat = new THREE.MeshStandardMaterial({ color: "#b8b6b0", metalness: 0.7, roughness: 0.32 });
-const emitterMat = new THREE.MeshBasicMaterial({ color: "#ffb89b", toneMapped: false });
+const emitterMat = new THREE.MeshBasicMaterial({ color: "#ffe9c9", toneMapped: false });
 
 export function LightPool({ art, color }: { art: Artwork; color: string }) {
   const glow = useMemo(() => makeGlow(), []);
@@ -36,7 +36,8 @@ export function LightPool({ art, color }: { art: Artwork; color: string }) {
 
   return (
     <group>
-      {/* Slim black gallery track with soft red spots above each frame. */}
+      {/* Slim black gallery track above each frame — in addition to the lamp
+          mounted to the arch top in alcoves/niches. */}
       <group position={[x + inward.x * 0.36, trackY, z + inward.z * 0.36]} rotation={[0, art.rotationY, 0]}>
         <mesh>
           <boxGeometry args={[art.size[0] + 0.4, 0.035, 0.08]} />
@@ -71,7 +72,7 @@ export function LightPool({ art, color }: { art: Artwork; color: string }) {
         ))}
       </group>
 
-      {/* Thin red light tucked just behind the top edge of the frame. */}
+      {/* Warm-neutral light tucked just behind the top edge of the frame. */}
       <group position={[x + inward.x * 0.02, top + 0.035, z + inward.z * 0.02]} rotation={[0, art.rotationY, 0]}>
         <mesh>
           <planeGeometry args={[art.size[0] * 0.92, 0.012]} />
@@ -90,26 +91,26 @@ export function LightPool({ art, color }: { art: Artwork; color: string }) {
         </sprite>
       </group>
 
-      {/* Soft red wash on the wall around the frame. */}
+      {/* Soft warm wash on the wall around the frame. */}
       <mesh position={[x + inward.x * 0.05, top + 0.24, z + inward.z * 0.05]} rotation={[0, art.rotationY, 0]}>
         <planeGeometry args={[art.size[0] + 0.5, 0.62]} />
         <meshBasicMaterial
           map={glow}
           color={color}
           transparent
-          opacity={0.2}
+          opacity={0.1}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
         />
       </mesh>
 
-      {/* Faint red reflection on the polished floor. */}
+      {/* Faint warm reflection on the micro-cement floor. */}
       <mesh position={[x + inward.x * 1.05, 0.012, z + inward.z * 1.05]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[2.6, 2]} />
         <meshBasicMaterial
           map={glow}
-          color="#ffb5aa"
+          color="#ffe3bb"
           transparent
           opacity={0.09}
           blending={THREE.AdditiveBlending}

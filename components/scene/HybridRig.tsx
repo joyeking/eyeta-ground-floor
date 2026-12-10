@@ -2,9 +2,9 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { ARTWORKS, DOORWAYS, SPACES } from "@/data/rooms";
+import { ARTWORKS } from "@/data/rooms";
 import { EYE_HEIGHT, INSPECT_MS, clamp, easeOutCubic } from "@/lib/camera";
-import { generateWalls } from "@/lib/geometry";
+import { CIRCLE_COLLIDERS, COLLISION_SEGMENTS, zoneAt } from "@/lib/geometry";
 import { progressNearPoint, routeLength } from "@/lib/route";
 import { useGallery } from "@/lib/store";
 
@@ -29,28 +29,60 @@ const STOPS: Stop[] = ARTWORKS.map((art) => {
   };
 }).sort((a, b) => a.progress - b.progress);
 
-const wallBoxes = generateWalls(SPACES, DOORWAYS).map((w) => ({ x: w.x, z: w.z, hw: w.width / 2, hd: w.depth / 2 }));
-const bounds = {
-  minX: Math.min(...SPACES.map((sp) => sp.min[0])) + 0.4,
-  maxX: Math.max(...SPACES.map((sp) => sp.max[0])) - 0.4,
-  minZ: Math.min(...SPACES.map((sp) => sp.min[1])) + 0.4,
-  maxZ: Math.max(...SPACES.map((sp) => sp.max[1])) - 0.4,
-};
+const bounds = { minX: 0.4, maxX: 96.6, minZ: 0.4, maxZ: 19.6 };
+const glideCtrl = new THREE.Vector3();
+const glideFrom = new THREE.Vector3();
+const glideTmp = new THREE.Vector3();
+/** Quadratic-bezier glide whose control point bows around the rotunda plinth (80,10). */
+function glidePoint(from: THREE.Vector3, to: THREE.Vector3, e: number, out: THREE.Vector3) {
+  glideCtrl.lerpVectors(from, to, 0.5);
+  const dx = glideCtrl.x - 80;
+  const dz = glideCtrl.z - 10;
+  const d = Math.hypot(dx, dz);
+  if (d < 4.4) {
+    if (d > 0.4) { const s = 4.4 / d; glideCtrl.x = 80 + dx * s; glideCtrl.z = 10 + dz * s; }
+    else { glideCtrl.x = 80; glideCtrl.z = 14.4; }
+  }
+  glideTmp.lerpVectors(glideCtrl, to, e);
+  out.lerpVectors(from, glideTmp, e);
+  out.y = EYE_HEIGHT;
+}
 const forward = new THREE.Vector3();
 const right = new THREE.Vector3();
 const wish = new THREE.Vector3();
 
-function resolveCollision(pos: THREE.Vector3, vel: THREE.Vector3) {
-  pos.x = clamp(pos.x, bounds.minX, bounds.maxX);
-  pos.z = clamp(pos.z, bounds.minZ, bounds.maxZ);
-  for (const box of wallBoxes) {
-    const dx = pos.x - box.x;
-    const dz = pos.z - box.z;
-    const px = box.hw + RADIUS - Math.abs(dx);
-    const pz = box.hd + RADIUS - Math.abs(dz);
-    if (px > 0 && pz > 0) {
-      if (px < pz) { pos.x += Math.sign(dx || 1) * px; vel.x = 0; }
-      else { pos.z += Math.sign(dz || 1) * pz; vel.z = 0; }
+function resolveCollision(pos: THREE.Vector3) {
+  for (let iter = 0; iter < 2; iter++) {
+    pos.x = clamp(pos.x, bounds.minX, bounds.maxX);
+    pos.z = clamp(pos.z, bounds.minZ, bounds.maxZ);
+    for (const seg of COLLISION_SEGMENTS) {
+      const dx = seg.x2 - seg.x1;
+      const dz = seg.z2 - seg.z1;
+      const len2 = dx * dx + dz * dz || 1e-6;
+      const t = clamp(((pos.x - seg.x1) * dx + (pos.z - seg.z1) * dz) / len2, 0, 1);
+      const cx = seg.x1 + dx * t;
+      const cz = seg.z1 + dz * t;
+      const ox = pos.x - cx;
+      const oz = pos.z - cz;
+      const d2 = ox * ox + oz * oz;
+      if (d2 < RADIUS * RADIUS && d2 > 1e-9) {
+        const d = Math.sqrt(d2);
+        pos.x += (ox / d) * (RADIUS - d);
+        pos.z += (oz / d) * (RADIUS - d);
+      } else if (d2 <= 1e-9) {
+        pos.x += RADIUS;
+      }
+    }
+    for (const c of CIRCLE_COLLIDERS) {
+      const ox = pos.x - c.x;
+      const oz = pos.z - c.z;
+      const minD = c.r + RADIUS;
+      const d2 = ox * ox + oz * oz;
+      if (d2 < minD * minD && d2 > 1e-9) {
+        const d = Math.sqrt(d2);
+        pos.x = c.x + (ox / d) * minD;
+        pos.z = c.z + (oz / d) * minD;
+      }
     }
   }
 }
@@ -67,10 +99,10 @@ export function HybridRig() {
   const setTotalLength = useGallery((s) => s.setTotalLength);
   useEffect(() => setTotalLength(routeLength), [setTotalLength]);
 
-  const pos = useRef(new THREE.Vector3(4.5, EYE_HEIGHT, 7.8));
+  const pos = useRef(new THREE.Vector3(2, EYE_HEIGHT, 10));
   const vel = useRef(new THREE.Vector3());
-  const yaw = useRef(0);
-  const targetYaw = useRef(0);
+  const yaw = useRef(-Math.PI / 2);
+  const targetYaw = useRef(-Math.PI / 2);
   const lookVel = useRef(0);
   const drag = useRef<{ id: number; x: number; vx: number } | null>(null);
   const lastTurn = useRef(0);
@@ -162,7 +194,7 @@ export function HybridRig() {
         const dest = new THREE.Vector3(art.position[0] + inward.x * close, EYE_HEIGHT, art.position[2] + inward.z * close);
         const t = s.reducedMotion ? 1 : (now - s.inspectStart) / INSPECT_MS;
         const e = easeOutCubic(t);
-        pos.current.lerpVectors(saved.current.pos, dest, e);
+        glidePoint(saved.current.pos, dest, e, pos.current);
         yaw.current = angleTowards(saved.current.yaw, art.rotationY, e);
         targetYaw.current = yaw.current;
         vel.current.set(0, 0, 0);
@@ -171,7 +203,7 @@ export function HybridRig() {
     } else if (s.returning) {
       const t = s.reducedMotion ? 1 : (now - s.returnStart) / INSPECT_MS;
       const e = easeOutCubic(t);
-      pos.current.copy(new THREE.Vector3(...s.returnFrom).lerp(saved.current.pos, e));
+      glidePoint(glideFrom.set(s.returnFrom[0], s.returnFrom[1], s.returnFrom[2]), saved.current.pos, e, pos.current);
       yaw.current = angleTowards(yaw.current, saved.current.yaw, e);
       targetYaw.current = yaw.current;
       if (t >= 1) useGallery.getState().endReturn();
@@ -234,7 +266,7 @@ export function HybridRig() {
       const speed = vel.current.length();
       if (speed > MAX_SPEED) vel.current.multiplyScalar(MAX_SPEED / speed);
       pos.current.addScaledVector(vel.current, dt);
-      resolveCollision(pos.current, vel.current);
+      resolveCollision(pos.current);
     }
 
     camera.position.copy(pos.current);
@@ -243,13 +275,9 @@ export function HybridRig() {
     if (now - lastUi.current > 120) {
       lastUi.current = now;
       useGallery.getState().setProgress(progressNearPoint(pos.current.x, pos.current.z));
-      let nearest = SPACES[0].id;
-      let best = Infinity;
-      for (const space of SPACES) {
-        const d = (pos.current.x - space.center[0]) ** 2 + (pos.current.z - space.center[1]) ** 2;
-        if (d < best) { best = d; nearest = space.id; }
-      }
-      if (nearest !== s.activeRoomId) useGallery.getState().setRoom(nearest);
+      useGallery.getState().setVisitorPos([pos.current.x, pos.current.z]);
+      const zone = zoneAt(pos.current.x);
+      if (zone !== s.activeRoomId) useGallery.getState().setRoom(zone);
     }
   });
 

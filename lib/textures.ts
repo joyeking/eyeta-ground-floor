@@ -17,7 +17,7 @@ export function makeSkylightTexture(width: number, depth: number) {
   const W = canvas.width;
   const H = canvas.height;
 
-  ctx.fillStyle = "#d5d3cd";
+  ctx.fillStyle = "#eae6df";
   ctx.fillRect(0, 0, W, H);
 
   const cols = Math.max(2, Math.round(width / 3.1));
@@ -34,8 +34,8 @@ export function makeSkylightTexture(width: number, depth: number) {
       ctx.fillStyle = "#b9b7b1";
       ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
       const g = ctx.createLinearGradient(x, y, x, y + h);
-      g.addColorStop(0, "#ffffff");
-      g.addColorStop(1, "#f3f1ec");
+      g.addColorStop(0, "#fffdf6");
+      g.addColorStop(1, "#f8f1de");
       ctx.fillStyle = g;
       ctx.fillRect(x, y, w, h);
       ctx.strokeStyle = "rgba(120,118,112,0.28)";
@@ -79,8 +79,8 @@ export function makeCoveTexture() {
   canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createLinearGradient(0, 0, 0, 128);
-  g.addColorStop(0, "rgba(255,214,205,0.9)");
-  g.addColorStop(0.45, "rgba(255,214,205,0.28)");
+  g.addColorStop(0, "rgba(255,228,192,0.95)");
+  g.addColorStop(0.45, "rgba(255,228,192,0.30)");
   g.addColorStop(1, "rgba(255,214,205,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 16, 128);
@@ -215,7 +215,7 @@ export function makeCeilingPanelTexture(width: number, depth: number) {
   const ctx = canvas.getContext("2d")!;
   const W = canvas.width;
   const H = canvas.height;
-  ctx.fillStyle = "#8f867a";
+  ctx.fillStyle = "#dcd5c6";
   ctx.fillRect(0, 0, W, H);
 
   const step = (3.4 / width) * W;
@@ -245,4 +245,70 @@ export function makeCeilingPanelTexture(width: number, depth: number) {
     ctx.stroke();
   }
   return toTexture(canvas);
+}
+
+/** Seamless poured warm-greige micro-cement (#D8D4CB) — the unified floor. */
+export function makeMicroCementTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#d8d4cb";
+  ctx.fillRect(0, 0, 512, 512);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 90; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 30 + rnd() * 110;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rnd() > 0.5 ? "rgba(196,188,172,0.10)" : "rgba(232,228,218,0.12)");
+    g.addColorStop(1, "rgba(216,212,203,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = 0; i < 2600; i++) {
+    ctx.fillStyle = rnd() > 0.5 ? "rgba(255,252,244,0.10)" : "rgba(120,114,102,0.07)";
+    ctx.fillRect(rnd() * 512, rnd() * 512, 1.6, 1.6);
+  }
+  ctx.strokeStyle = "rgba(150,142,128,0.16)";
+  ctx.lineWidth = 1.2;
+  for (let i = 0; i < 7; i++) {
+    ctx.beginPath();
+    ctx.arc(rnd() * 512, rnd() * 512, 60 + rnd() * 130, rnd() * 3, rnd() * 3 + 1.2);
+    ctx.stroke();
+  }
+  const tex = toTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/** Pale white-washed oak planks for alcoves and display bays. */
+export function makeOakTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#e6ddcb";
+  ctx.fillRect(0, 0, 512, 512);
+  const plankH = 64;
+  let seed = 13;
+  const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+  for (let row = 0; row < 512 / plankH; row++) {
+    const y = row * plankH;
+    ctx.fillStyle = row % 2 ? "rgba(214,198,172,0.35)" : "rgba(242,236,222,0.35)";
+    ctx.fillRect(0, y, 512, plankH);
+    ctx.strokeStyle = "rgba(150,132,108,0.10)";
+    for (let gline = 0; gline < 4; gline++) {
+      const gy = y + 10 + rnd() * (plankH - 20);
+      ctx.beginPath(); ctx.moveTo(0, gy);
+      ctx.bezierCurveTo(170, gy + 2, 340, gy - 2, 512, gy + 1);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(120,105,84,0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+    const joint = (row * 173) % 512;
+    ctx.beginPath(); ctx.moveTo(joint, y); ctx.lineTo(joint, y + plankH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo((joint + 256) % 512, y); ctx.lineTo((joint + 256) % 512, y + plankH); ctx.stroke();
+  }
+  const tex = toTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
 }
