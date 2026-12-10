@@ -42,6 +42,7 @@ export function Artwork({ art }: { art: ArtworkType }) {
         setHovered(null);
       }}
       onClick={(e) => {
+        if (e.delta > 6) return;
         e.stopPropagation();
         if (inspectedId === art.id) setDetailOpen(true);
         else inspect(art.id, anchor, [art.position[0], art.position[1], art.position[2]]);

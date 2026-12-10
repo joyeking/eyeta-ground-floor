@@ -18,6 +18,7 @@ type GalleryState = {
   mode: Mode;
   activeRoomId: string;
   visitorPos: [number, number];
+  lastLookAt: number;
   menuOpen: boolean;
   inspectFrom: number;
   inspectTo: number;
@@ -43,6 +44,7 @@ type GalleryState = {
   setMode: (m: Mode) => void;
   setRoom: (id: string) => void;
   setVisitorPos: (p: [number, number]) => void;
+  setLastLookAt: (n: number) => void;
   setMenuOpen: (v: boolean) => void;
   setReducedMotion: (v: boolean) => void;
   keys: Record<string, boolean>;
@@ -68,6 +70,7 @@ export const useGallery = create<GalleryState>((set, get) => ({
   mode: "journey",
   activeRoomId: "ballroom",
   visitorPos: [2, 10] as [number, number],
+  lastLookAt: 0,
   menuOpen: false,
   inspectFrom: 0,
   inspectTo: 0,
@@ -111,6 +114,7 @@ export const useGallery = create<GalleryState>((set, get) => ({
   setMode: (m) => set({ mode: m }),
   setRoom: (id) => set({ activeRoomId: id }),
   setVisitorPos: (p) => set({ visitorPos: p }),
+  setLastLookAt: (n) => set({ lastLookAt: n }),
   setMenuOpen: (v) => set({ menuOpen: v }),
   setReducedMotion: (v) => set({ reducedMotion: v }),
   keys: {},

@@ -9,6 +9,7 @@ export function RoomCaption() {
   const inspectedId = useGallery((s) => s.inspectedId);
   const detailOpen = useGallery((s) => s.detailOpen);
   const requestJump = useGallery((s) => s.requestJump);
+  const setMode = useGallery((s) => s.setMode);
   const [touch, setTouch] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(hover: none)");
@@ -37,16 +38,14 @@ export function RoomCaption() {
         <h2 className="room-title">{room.label}</h2>
       </div>
       <div className="room-controls">
-        <a className="room-link" href="#rooms">VIEW THE ROOM →</a>
+        <a className="room-link" href="#rooms" onClick={(e) => { e.preventDefault(); setMode("index"); }}>VIEW THE ROOM →</a>
         <div className="room-nav">
           <button type="button" aria-label="Previous room" onClick={() => goRoom(-1)}>←</button>
           <button type="button" aria-label="Next room" onClick={() => goRoom(1)}>→</button>
         </div>
-        {(inspectedId || detailOpen) && (
-          <p className="walk-hint" aria-live="polite">
-            {hints.map((h) => <span key={h}>{h}</span>)}
-          </p>
-        )}
+        <p className="walk-hint" aria-live="polite">
+          {hints.map((h) => <span key={h}>{h}</span>)}
+        </p>
       </div>
     </div>
   );

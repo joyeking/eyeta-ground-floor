@@ -16,6 +16,14 @@ const MOVEMENT_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "Arrow
 export function GalleryExperience() {
   useReducedMotion();
   const [webgl, setWebgl] = useState<boolean | null>(null);
+  const [touchHint, setTouchHint] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: none)");
+    const update = () => setTouchHint(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
   const mode = useGallery((s) => s.mode);
 
   useEffect(() => {
@@ -55,7 +63,7 @@ export function GalleryExperience() {
         }
       }
       if (e.key === "Escape") {
-        if (document.pointerLockElement) document.exitPointerLock?.();
+        if (document.pointerLockElement) { document.exitPointerLock?.(); return; }
         if (s.menuOpen) s.setMenuOpen(false);
         else if (s.detailOpen) s.setDetailOpen(false);
         else if (s.inspectedId) s.closeInspect();
@@ -89,7 +97,9 @@ export function GalleryExperience() {
           <InspectOverlay />
           <Minimap />
           <p className="controls-hint" aria-live="polite">
-            W A S D TO WALK · DRAG OR ARROWS TO TURN · DOUBLE-CLICK FOR MOUSE LOOK · SCROLL TO MOVE
+            {touchHint
+              ? "DRAG LEFT/RIGHT TO LOOK · DRAG UP/DOWN TO WALK · TAP A PAINTING FOR DETAILS"
+              : "WASD OR ARROWS TO WALK · DRAG TO TURN · DOUBLE-CLICK FOR MOUSE LOOK · SCROLL TO MOVE"}
           </p>
         </div>
       )}

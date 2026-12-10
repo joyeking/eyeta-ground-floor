@@ -19,7 +19,10 @@ export function GalleryCanvas() {
       gl={{ antialias: true, powerPreference: "high-performance" }}
       camera={{ fov: 62, near: 0.1, far: 140, position: [2, 1.65, 10] }}
       style={{ background: room.palette.bg, transition: "background 900ms ease" }}
-      onPointerMissed={() => useGallery.getState().closeInspect()}
+      onPointerMissed={() => {
+        const s = useGallery.getState();
+        if (performance.now() - s.lastLookAt > 300) s.closeInspect();
+      }}
     >
       <color attach="background" args={[room.palette.bg]} />
       <fog attach="fog" args={[room.palette.bg, 24, 85]} />
