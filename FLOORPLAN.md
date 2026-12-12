@@ -162,3 +162,12 @@ and tall proportions); rotunda dome coffers are rings + radial ribs.
   springline. West/east portals gain arched heads (shaped spandrel
   lintels, springs at 3.7 m, crown 5.5 m) and blind arches flank them
   on the end walls (west flank paintings hang in front of theirs).
+- Ballroom detail pass (reference groin framework + small details,
+  structure only, colours/lighting/art untouched): longitudinal crown
+  bands tying the transverse arches, a lunette arch over every bay
+  connecting springline cornice to crown bands, skylight edge strips,
+  bead mouldings on the entablature, flat fluted pilasters with carved
+  capitals (acanthus cones, volute scrolls, abacus) replacing the round
+  engaged shafts in the ballroom only, archivolts with keystones and
+  impost blocks on alcove and end-portal arches, panel mouldings on
+  alcove back walls, and a radial fanlight in the far doorway head.

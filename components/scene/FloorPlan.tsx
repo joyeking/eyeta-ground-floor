@@ -106,6 +106,25 @@ function VaultArch({ x, mat }: { x: number; mat: THREE.Material }) {
   );
 }
 
+/** Flat pilaster strip with vertical flutes carved into its front face. */
+function makeFlutedPilasterGeo() {
+  const w = 0.62;
+  const h = 4.57;
+  const d = 0.18;
+  const geo = new THREE.BoxGeometry(w, h, d, 48, 1, 1);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    if (z > 0.001) {
+      const groove = Math.pow(Math.abs(Math.sin(((x / w) + 0.5) * Math.PI * 6)), 0.7);
+      pos.setZ(i, z - 0.028 * (1 - groove));
+    }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
 /** Fluted Ionic shaft: tapered, slight entasis, 24 concave flutes. */
 function makeFlutedShaft(rBottom: number, rTop: number, h: number, flutes = 24) {
   const geo = new THREE.CylinderGeometry(rTop, rBottom, h, 144, 10, true);
@@ -353,7 +372,7 @@ export function FloorPlan() {
   const [rcx, rcz] = ROTUNDA.centre;
 
   const flutedGeos = useMemo(() => ({
-    ballroom: makeFlutedShaft(0.34, 0.29, 4.7),
+    ballroom: makeFlutedPilasterGeo(),
     west: makeFlutedShaft(0.27, 0.23, 4.7),
     east: makeFlutedShaft(0.27, 0.23, 4.7),
     prom: makeFlutedShaft(0.24, 0.205, 4.6),
@@ -436,7 +455,21 @@ export function FloorPlan() {
       <WallRun pts={[[30, 3], [30, 8.2]]} h={H} mat={mats.wall} baseMat={mats.dark} />
       <WallRun pts={[[30, 11.8], [30, 17]]} h={H} mat={mats.wall} baseMat={mats.dark} />
       <mesh position={[0.12, 3.7, 10]} rotation={[0, Math.PI / 2, 0]} geometry={spandrelGeos.alcove} material={mats.wall} />
+      <mesh position={[0.19, 3.7, 10]} rotation={[0, Math.PI / 2, 0]} material={mats.trim}><torusGeometry args={[1.95, 0.11, 10, 32, Math.PI]} /></mesh>
+      <mesh position={[0.19, 5.58, 10]} material={mats.trim}><boxGeometry args={[0.18, 0.46, 0.28]} /></mesh>
       <mesh position={[29.88, 3.7, 10]} rotation={[0, -Math.PI / 2, 0]} geometry={spandrelGeos.alcove} material={mats.wall} />
+      <mesh position={[29.81, 3.7, 10]} rotation={[0, -Math.PI / 2, 0]} material={mats.trim}><torusGeometry args={[1.95, 0.11, 10, 32, Math.PI]} /></mesh>
+      <mesh position={[29.81, 5.58, 10]} material={mats.trim}><boxGeometry args={[0.18, 0.46, 0.28]} /></mesh>
+      <group position={[29.95, 3.7, 10]} rotation={[0, -Math.PI / 2, 0]}>
+        <mesh material={mats.oculusPane}><circleGeometry args={[1.78, 28, 0, Math.PI]} /></mesh>
+        {[-1.05, -0.52, 0, 0.52, 1.05].map((a) => (
+          <mesh key={a} position={[Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0.02]} rotation={[0, 0, a - Math.PI / 2]} material={mats.woodDark}>
+            <boxGeometry args={[0.05, 1.7, 0.03]} />
+          </mesh>
+        ))}
+        <mesh position={[0, 0, 0.03]} material={mats.trim}><torusGeometry args={[1.8, 0.07, 8, 32, Math.PI]} /></mesh>
+        <mesh position={[0, 0.02, 0.02]} material={mats.trim}><boxGeometry args={[3.6, 0.12, 0.08]} /></mesh>
+      </group>
       {/* Portal columns in the light arch colour — the entrance colour play. */}
       {([8.05, 11.95] as const).map((z) => (
         <group key={z} position={[0, 0, z]}>
@@ -467,10 +500,26 @@ export function FloorPlan() {
         <group key={x}>
           {([3.22, 16.78] as const).map((z) => (
             <group key={z} position={[x, 0, z]} rotation={[0, z > 10 ? Math.PI : 0, 0]}>
-              <mesh position={[0, 0.08, 0]} material={mats.trim}><cylinderGeometry args={[0.39, 0.43, 0.16, 24]} /></mesh>
-              <mesh position={[0, 0.21, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.trim}><torusGeometry args={[0.345, 0.05, 10, 28]} /></mesh>
-              <mesh position={[0, 2.61, 0]} geometry={flutedGeos.ballroom} material={mats.trim} />
-              <group position={[0, 4.96, 0]}><IonicCapital mat={mats.trim} width={0.82} depth={0.52} /></group>
+              <mesh position={[0, 0.13, 0.02]} material={mats.trim}><boxGeometry args={[0.8, 0.26, 0.26]} /></mesh>
+              <mesh position={[0, 0.32, 0.03]} material={mats.trim}><boxGeometry args={[0.7, 0.12, 0.22]} /></mesh>
+              <mesh position={[0, 2.665, 0]} geometry={flutedGeos.ballroom} material={mats.trim} />
+              <group position={[0, 4.95, 0]}>
+                <mesh position={[0, 0.17, 0.03]} rotation={[0, Math.PI / 4, 0]} scale={[1, 1, 0.55]} material={mats.trim}>
+                  <cylinderGeometry args={[0.4, 0.27, 0.34, 4]} />
+                </mesh>
+                {[-0.9, -0.45, 0, 0.45, 0.9].map((a) => (
+                  <mesh key={a} position={[Math.sin(a) * 0.3, 0.14, 0.03 + Math.cos(a) * 0.17]} rotation={[0.35 * Math.cos(a), 0, -0.45 * Math.sin(a)]} material={mats.trim}>
+                    <coneGeometry args={[0.055, 0.26, 8]} />
+                  </mesh>
+                ))}
+                {[-1, 1].map((sd) => (
+                  <mesh key={sd} position={[sd * 0.32, 0.32, 0.2]} material={mats.trim}>
+                    <torusGeometry args={[0.075, 0.028, 8, 18]} />
+                  </mesh>
+                ))}
+                <mesh position={[0, 0.4, 0.03]} material={mats.trim}><boxGeometry args={[0.84, 0.09, 0.36]} /></mesh>
+                <mesh position={[0, 0.48, 0.02]} material={mats.trim}><boxGeometry args={[0.72, 0.07, 0.3]} /></mesh>
+              </group>
             </group>
           ))}
         </group>
@@ -489,6 +538,10 @@ export function FloorPlan() {
         <mesh position={[29.81, 5.48, 10]} material={mats.trim}><boxGeometry args={[0.14, 0.22, 14]} /></mesh>
         <mesh position={[29.83, 5.72, 10]} material={mats.wall}><boxGeometry args={[0.1, 0.28, 14]} /></mesh>
         <mesh position={[29.79, 5.93, 10]} material={mats.trim}><boxGeometry args={[0.3, 0.14, 14]} /></mesh>
+        <mesh position={[15, 5.39, 16.55]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
+        <mesh position={[15, 5.39, 3.45]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
+        <mesh position={[15, 5.88, 16.53]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
+        <mesh position={[15, 5.88, 3.47]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
       </group>
       {/* Dado rails on the piers between alcoves (classical wall division). */}
       {([[0.05, 1.15], [4.85, 7.15], [10.85, 13.15], [16.85, 19.15], [22.85, 25.15], [28.85, 29.95]] as Array<[number, number]>).map(([a, b], i) => (
@@ -508,6 +561,17 @@ export function FloorPlan() {
               <group key={wallZ}>
                 {/* Semicircular infill following the arch curve — no rectangular slab. */}
                 <mesh position={[x, 3.15, faceZ]} geometry={spandrelGeos.alcove} material={mats.wall} />
+                <mesh position={[x, 3.15, faceZ]} material={mats.trim}><torusGeometry args={[1.95, 0.1, 10, 32, Math.PI]} /></mesh>
+                <mesh position={[x, 3.15, faceZ]} material={mats.trim}><torusGeometry args={[1.82, 0.045, 8, 32, Math.PI]} /></mesh>
+                <mesh position={[x, 5.02, faceZ]} material={mats.trim}><boxGeometry args={[0.26, 0.44, 0.18]} /></mesh>
+                {[-1, 1].map((sd) => (
+                  <mesh key={sd} position={[x + sd * 1.82, 3.15, faceZ]} material={mats.trim}><boxGeometry args={[0.34, 0.24, 0.2]} /></mesh>
+                ))}
+                <mesh position={[x, 3.15, wallZ + dir * 1.12]} material={mats.trim}><boxGeometry args={[2.6, 0.09, 0.06]} /></mesh>
+                <mesh position={[x, 0.35, wallZ + dir * 1.12]} material={mats.trim}><boxGeometry args={[2.6, 0.09, 0.06]} /></mesh>
+                {[-1, 1].map((sd) => (
+                  <mesh key={sd} position={[x + sd * 1.3, 1.75, wallZ + dir * 1.12]} material={mats.trim}><boxGeometry args={[0.09, 2.8, 0.06]} /></mesh>
+                ))}
                 {/* Curved vault soffit closing the recess top, following the arch curve. */}
                 <mesh position={[x, 3.15, wallZ + dir * (ALCOVE_DEPTH / 2)]} rotation={[Math.PI / 2, 0, 0]} material={mats.archLower}>
                   <cylinderGeometry args={[1.8, 1.8, ALCOVE_DEPTH, 24, 1, true, Math.PI / 2, Math.PI]} />
@@ -525,6 +589,42 @@ export function FloorPlan() {
         <cylinderGeometry args={[12.19, 12.19, 30, 48, 1, true, 0.96, 1.22]} />
       </mesh>
       {[0.25, 6, 12, 18, 24, 29.75].map((x) => <VaultArch key={x} x={x} mat={mats.trim} />)}
+      {[7.15, 12.85].map((z) => {
+        const y = -4.39 + Math.sqrt(12.19 * 12.19 - (z - 10) * (z - 10));
+        return (
+          <mesh key={z} position={[15, y - 0.12, z]} material={mats.trim}>
+            <boxGeometry args={[30, 0.14, 0.3]} />
+          </mesh>
+        );
+      })}
+      {ALCOVE_X.map((bx) => (
+        <group key={bx}>
+          {([17, 3] as const).map((wallZ) => {
+            const pts: Array<[number, number, number]> = [];
+            for (let k = 0; k <= 12; k++) {
+              const ph = (k / 12) * Math.PI;
+              const lx = bx + 2.3 * Math.cos(ph);
+              const elev = Math.sin(ph);
+              const lz = wallZ === 17 ? 16.9 - elev * 3.4 : 3.1 + elev * 3.4;
+              const ly = -4.39 + Math.sqrt(12.19 * 12.19 - (lz - 10) * (lz - 10)) - 0.12;
+              pts.push([lx, ly, lz]);
+            }
+            return (
+              <group key={wallZ}>
+                {pts.slice(1).map((p, i) => {
+                  const q = pts[i];
+                  const len = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+                  return (
+                    <mesh key={i} position={[(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]} onUpdate={(m) => m.lookAt(p[0], p[1], p[2])} material={mats.trim}>
+                      <boxGeometry args={[0.28, 0.14, len + 0.06]} />
+                    </mesh>
+                  );
+                })}
+              </group>
+            );
+          })}
+        </group>
+      ))}
       {/* Ceiling rib slabs removed per feedback. */}
       {[9, 21].map((x) => (
         <group key={x}>
@@ -534,6 +634,15 @@ export function FloorPlan() {
           <mesh position={[x, -4.39, 10]} rotation={[0, 0, Math.PI / 2]} material={mats.skylight}>
             <cylinderGeometry args={[12.1, 12.1, 6.5, 24, 1, true, 1.363, 0.415]} />
           </mesh>
+        </group>
+      ))}
+      {[9, 21].map((bx) => (
+        <group key={bx}>
+          {([[7.25, -0.23], [12.75, 0.23]] as Array<[number, number]>).map(([z, tilt]) => (
+            <mesh key={z} position={[bx, 7.4, z]} rotation={[tilt, 0, 0]} material={mats.trim}>
+              <boxGeometry args={[6.7, 0.1, 0.2]} />
+            </mesh>
+          ))}
         </group>
       ))}
       {[3.32, 16.68].map((z) => (
