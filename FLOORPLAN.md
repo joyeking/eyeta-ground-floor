@@ -171,3 +171,12 @@ and tall proportions); rotunda dome coffers are rings + radial ribs.
   engaged shafts in the ballroom only, archivolts with keystones and
   impost blocks on alcove and end-portal arches, panel mouldings on
   alcove back walls, and a radial fanlight in the far doorway head.
+- Full-height pilasters + plaster wall treatment: ballroom pilasters now
+  run floor-to-ceiling with capitals meeting the entablature raised to
+  the ceiling line as a cornice (architrave/frieze/cornice at 7.1-7.6 m,
+  cove lifted just under the ceiling). Walls deepened to warm sand
+  plaster (#b3a48c texture) so the light grey-rose columns stand proud;
+  darker dado band (#8E8071) with light chair rail at 1.15 m on the
+  piers (promenade already has dado rails/panel mouldings), recess
+  taupe deepened to #9C8C72. Hierarchy with dark marble floor: darkest
+  floor, dark dado, mid plaster wall, lightest stone columns.

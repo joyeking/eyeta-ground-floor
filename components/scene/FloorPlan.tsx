@@ -109,7 +109,7 @@ function VaultArch({ x, mat }: { x: number; mat: THREE.Material }) {
 /** Flat pilaster strip with vertical flutes carved into its front face. */
 function makeFlutedPilasterGeo() {
   const w = 0.62;
-  const h = 4.57;
+  const h = 6.72;
   const d = 0.18;
   const geo = new THREE.BoxGeometry(w, h, d, 48, 1, 1);
   const pos = geo.attributes.position;
@@ -246,9 +246,9 @@ function arcPoints(cx: number, cz: number, r: number, from: number, to: number, 
   return pts;
 }
 
-function BallroomSide({ wallZ, backZ, h, wallMat, innerMat, lowerMat, baseMat }: {
+function BallroomSide({ wallZ, backZ, h, wallMat, innerMat, lowerMat, dadoMat, baseMat }: {
   wallZ: number; backZ: number; h: number;
-  wallMat: THREE.Material; innerMat: THREE.Material; lowerMat: THREE.Material; baseMat: THREE.Material;
+  wallMat: THREE.Material; innerMat: THREE.Material; lowerMat: THREE.Material; dadoMat: THREE.Material; baseMat: THREE.Material;
 }) {
   const segs: Array<{ a: Pt; b: Pt; inner: boolean }> = [];
   let prev: Pt = [0, wallZ];
@@ -272,21 +272,25 @@ function BallroomSide({ wallZ, backZ, h, wallMat, innerMat, lowerMat, baseMat }:
           <SegWall a={s.a} b={s.b} h={h - 4.95} yBase={4.95} mat={innerMat} baseMat={baseMat} base={false} />
         </group>
       ) : (
-        <SegWall key={i} a={s.a} b={s.b} h={h} mat={wallMat} baseMat={baseMat} />
+        <group key={i}>
+          <SegWall a={s.a} b={s.b} h={h} mat={wallMat} baseMat={baseMat} />
+          <SegWall a={s.a} b={s.b} h={1.15} mat={dadoMat} baseMat={baseMat} thickness={0.34} base={false} />
+          <SegWall a={s.a} b={s.b} h={0.09} yBase={1.15} mat={innerMat} baseMat={baseMat} thickness={0.42} base={false} />
+        </group>
       ))}
     </>
   );
 }
 
 /** Circular wall slice of the rotunda (theta mapping: x=cos a, z=sin a). */
-function RotundaArc({ from, to, yBase = 0, h, mat }: {
-  from: number; to: number; yBase?: number; h: number; mat: THREE.Material;
+function RotundaArc({ from, to, yBase = 0, h, mat, radius = ROTUNDA.radius }: {
+  from: number; to: number; yBase?: number; h: number; mat: THREE.Material; radius?: number;
 }) {
   const thetaStart = rad(90 - to);
   const thetaLength = rad(to - from);
   return (
     <mesh position={[ROTUNDA.centre[0], yBase + h / 2, ROTUNDA.centre[1]]} material={mat}>
-      <cylinderGeometry args={[ROTUNDA.radius, ROTUNDA.radius, h, 48, 1, true, thetaStart, thetaLength]} />
+      <cylinderGeometry args={[radius, radius, h, 48, 1, true, thetaStart, thetaLength]} />
     </mesh>
   );
 }
@@ -305,10 +309,11 @@ export function FloorPlan() {
     const std = (opts: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(opts);
     const floor = (tex: THREE.Texture) => std({ map: tex, roughness: 0.34, metalness: 0.08, color: "#ffffff" });
     return {
-      wall: std({ map: makePlasterTexture("#d9d0bf"), color: "#ffffff", roughness: 0.96, metalness: 0, side: THREE.DoubleSide }),
+      wall: std({ map: makePlasterTexture("#b3a48c"), color: "#ffffff", roughness: 0.96, metalness: 0, side: THREE.DoubleSide }),
       panel: std({ color: "#D8D0C2", roughness: 0.92, metalness: 0, side: THREE.DoubleSide }),
       trim: std({ color: "#E9DFDB", roughness: 0.9, metalness: 0, side: THREE.DoubleSide }), // columns/arches: light grey-rose
-      archLower: std({ color: "#AC9E88", roughness: 0.95, metalness: 0, side: THREE.DoubleSide }), // recess below arch springline
+      archLower: std({ color: "#9C8C72", roughness: 0.95, metalness: 0, side: THREE.DoubleSide }), // recess below arch springline
+      dado: std({ color: "#8E8071", roughness: 0.9, metalness: 0, side: THREE.DoubleSide }), // classical dado band
       linen: std({ color: "#DFD5BE", roughness: 1, metalness: 0, side: THREE.DoubleSide }),
       dome: std({ color: "#D3CBB9", roughness: 0.95, metalness: 0, side: THREE.DoubleSide }),
       dark: std({ map: tiled(darkMarble, 10, 1), roughness: 0.35, metalness: 0.06 }), // dark marble skirting/features
@@ -447,8 +452,8 @@ export function FloorPlan() {
       <FloorRect cx={15} cz={BALLROOM.max[1] + ALCOVE_DEPTH / 2} w={30} d={ALCOVE_DEPTH} mat={mats.oakStrip} y={0.005} />
       <FloorRect cx={15} cz={BALLROOM.min[1] - ALCOVE_DEPTH / 2} w={30} d={ALCOVE_DEPTH} mat={mats.oakStrip} y={0.005} />
 
-      <BallroomSide wallZ={17} backZ={17 + ALCOVE_DEPTH} h={H} wallMat={mats.wall} innerMat={mats.trim} lowerMat={mats.archLower} baseMat={mats.dark} />
-      <BallroomSide wallZ={3} backZ={3 - ALCOVE_DEPTH} h={H} wallMat={mats.wall} innerMat={mats.trim} lowerMat={mats.archLower} baseMat={mats.dark} />
+      <BallroomSide wallZ={17} backZ={17 + ALCOVE_DEPTH} h={H} wallMat={mats.wall} innerMat={mats.trim} lowerMat={mats.archLower} dadoMat={mats.dado} baseMat={mats.dark} />
+      <BallroomSide wallZ={3} backZ={3 - ALCOVE_DEPTH} h={H} wallMat={mats.wall} innerMat={mats.trim} lowerMat={mats.archLower} dadoMat={mats.dado} baseMat={mats.dark} />
       {/* End walls with entrance (west) and portal (east) gaps; lintels above. */}
       <WallRun pts={[[0, 3], [0, 8.2]]} h={H} mat={mats.wall} baseMat={mats.dark} />
       <WallRun pts={[[0, 11.8], [0, 17]]} h={H} mat={mats.wall} baseMat={mats.dark} />
@@ -502,8 +507,8 @@ export function FloorPlan() {
             <group key={z} position={[x, 0, z]} rotation={[0, z > 10 ? Math.PI : 0, 0]}>
               <mesh position={[0, 0.13, 0.02]} material={mats.trim}><boxGeometry args={[0.8, 0.26, 0.26]} /></mesh>
               <mesh position={[0, 0.32, 0.03]} material={mats.trim}><boxGeometry args={[0.7, 0.12, 0.22]} /></mesh>
-              <mesh position={[0, 2.665, 0]} geometry={flutedGeos.ballroom} material={mats.trim} />
-              <group position={[0, 4.95, 0]}>
+              <mesh position={[0, 3.74, 0]} geometry={flutedGeos.ballroom} material={mats.trim} />
+              <group position={[0, 7.1, 0]}>
                 <mesh position={[0, 0.17, 0.03]} rotation={[0, Math.PI / 4, 0]} scale={[1, 1, 0.55]} material={mats.trim}>
                   <cylinderGeometry args={[0.4, 0.27, 0.34, 4]} />
                 </mesh>
@@ -526,30 +531,24 @@ export function FloorPlan() {
       ))}
       {/* Classical entablature at the vault springline: architrave, frieze, cornice. */}
       <group>
-        <mesh position={[15, 5.48, 16.62]} material={mats.trim}><boxGeometry args={[30, 0.22, 0.14]} /></mesh>
-        <mesh position={[15, 5.72, 16.66]} material={mats.wall}><boxGeometry args={[30, 0.28, 0.1]} /></mesh>
-        <mesh position={[15, 5.93, 16.66]} material={mats.trim}><boxGeometry args={[30, 0.14, 0.3]} /></mesh>
-        <mesh position={[15, 5.48, 3.38]} material={mats.trim}><boxGeometry args={[30, 0.22, 0.14]} /></mesh>
-        <mesh position={[15, 5.72, 3.34]} material={mats.wall}><boxGeometry args={[30, 0.28, 0.1]} /></mesh>
-        <mesh position={[15, 5.93, 3.34]} material={mats.trim}><boxGeometry args={[30, 0.14, 0.3]} /></mesh>
-        <mesh position={[0.19, 5.48, 10]} material={mats.trim}><boxGeometry args={[0.14, 0.22, 14]} /></mesh>
-        <mesh position={[0.17, 5.72, 10]} material={mats.wall}><boxGeometry args={[0.1, 0.28, 14]} /></mesh>
-        <mesh position={[0.21, 5.93, 10]} material={mats.trim}><boxGeometry args={[0.3, 0.14, 14]} /></mesh>
-        <mesh position={[29.81, 5.48, 10]} material={mats.trim}><boxGeometry args={[0.14, 0.22, 14]} /></mesh>
-        <mesh position={[29.83, 5.72, 10]} material={mats.wall}><boxGeometry args={[0.1, 0.28, 14]} /></mesh>
-        <mesh position={[29.79, 5.93, 10]} material={mats.trim}><boxGeometry args={[0.3, 0.14, 14]} /></mesh>
-        <mesh position={[15, 5.39, 16.55]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
-        <mesh position={[15, 5.39, 3.45]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
-        <mesh position={[15, 5.88, 16.53]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
-        <mesh position={[15, 5.88, 3.47]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
+        <mesh position={[15, 7.1, 16.62]} material={mats.trim}><boxGeometry args={[30, 0.22, 0.14]} /></mesh>
+        <mesh position={[15, 7.34, 16.66]} material={mats.wall}><boxGeometry args={[30, 0.28, 0.1]} /></mesh>
+        <mesh position={[15, 7.55, 16.66]} material={mats.trim}><boxGeometry args={[30, 0.14, 0.3]} /></mesh>
+        <mesh position={[15, 7.1, 3.38]} material={mats.trim}><boxGeometry args={[30, 0.22, 0.14]} /></mesh>
+        <mesh position={[15, 7.34, 3.34]} material={mats.wall}><boxGeometry args={[30, 0.28, 0.1]} /></mesh>
+        <mesh position={[15, 7.55, 3.34]} material={mats.trim}><boxGeometry args={[30, 0.14, 0.3]} /></mesh>
+        <mesh position={[0.19, 7.1, 10]} material={mats.trim}><boxGeometry args={[0.14, 0.22, 14]} /></mesh>
+        <mesh position={[0.17, 7.34, 10]} material={mats.wall}><boxGeometry args={[0.1, 0.28, 14]} /></mesh>
+        <mesh position={[0.21, 7.55, 10]} material={mats.trim}><boxGeometry args={[0.3, 0.14, 14]} /></mesh>
+        <mesh position={[29.81, 7.1, 10]} material={mats.trim}><boxGeometry args={[0.14, 0.22, 14]} /></mesh>
+        <mesh position={[29.83, 7.34, 10]} material={mats.wall}><boxGeometry args={[0.1, 0.28, 14]} /></mesh>
+        <mesh position={[29.79, 7.55, 10]} material={mats.trim}><boxGeometry args={[0.3, 0.14, 14]} /></mesh>
+        <mesh position={[15, 7.01, 16.55]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
+        <mesh position={[15, 7.01, 3.45]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
+        <mesh position={[15, 7.5, 16.53]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
+        <mesh position={[15, 7.5, 3.47]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}><cylinderGeometry args={[0.035, 0.035, 30, 10]} /></mesh>
       </group>
-      {/* Dado rails on the piers between alcoves (classical wall division). */}
-      {([[0.05, 1.15], [4.85, 7.15], [10.85, 13.15], [16.85, 19.15], [22.85, 25.15], [28.85, 29.95]] as Array<[number, number]>).map(([a, b], i) => (
-        <group key={i}>
-          <mesh position={[(a + b) / 2, 1.15, 16.86]} material={mats.trim}><boxGeometry args={[b - a, 0.09, 0.06]} /></mesh>
-          <mesh position={[(a + b) / 2, 1.15, 3.14]} material={mats.trim}><boxGeometry args={[b - a, 0.09, 0.06]} /></mesh>
-        </group>
-      ))}
+      {/* Dado band + rail are integrated in BallroomSide pier segments. */}
 
       {/* Arched alcoves: arch band on the face, soffit closing the recess at 4.9 m. */}
       {ALCOVE_X.map((x) => (

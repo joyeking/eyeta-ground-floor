@@ -65,7 +65,7 @@ export const PARTITIONS = [
 ] as const;
 export const PLAN_BOUNDS = { minX: 0, maxX: 97, minZ: 1, maxZ: 19 };
 
-const unified = { bg: "#C6BFB0", wall: "#CCC3B2", lamp: "#FFD9AE", accent: "#8C6A48" };
+const unified = { bg: "#B9AB93", wall: "#B9AB93", lamp: "#FFD9AE", accent: "#8C6A48" };
 
 export const SPACES: Space[] = [
   { id: "ballroom", name: "Grand Entrance Hall", theme: "Ballroom", min: [0, 3], max: [30, 17], ceiling: 7.8, palette: unified, label: "GRAND ENTRANCE HALL", kicker: "NOW ENTERING", center: [15, 10], routeProgress: 0, viewPoint: [3.5, 10] },
