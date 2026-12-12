@@ -153,3 +153,12 @@ and tall proportions); rotunda dome coffers are rings + radial ribs.
   marble floor; dado rails on ballroom piers and promenade walls; upper
   panel mouldings on the tall promenade walls; rotunda dividing band
   and panels between niches above the arch line.
+- Ballroom reference pass (structure only; colours, lighting and art
+  arrangement untouched): flat ceiling replaced by a barrel vault
+  (springline 5.6 m, crown 7.8 m) with transverse arch bands at bay
+  lines and two curved glazed skylights in the crown. Pilasters now
+  carry a layered entablature (architrave, frieze, dentil cornice) at
+  the springline on side and end walls. Cove strips moved to the
+  springline. West/east portals gain arched heads (shaped spandrel
+  lintels, springs at 3.7 m, crown 5.5 m) and blind arches flank them
+  on the end walls (west flank paintings hang in front of theirs).
