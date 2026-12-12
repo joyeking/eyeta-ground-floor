@@ -312,3 +312,83 @@ export function makeOakTexture() {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
+
+/** Polished marble slabs (2x2 per tile) with wandering veins — dark or light variant. */
+export function makeMarbleTexture(base: string, vein: string, accent: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  let seed = base.length * 977 + 41;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 512, 512);
+  // per-slab tone variation
+  for (let qy = 0; qy < 2; qy++) {
+    for (let qx = 0; qx < 2; qx++) {
+      ctx.fillStyle = (qx + qy) % 2 ? "rgba(255,250,240,0.055)" : "rgba(0,0,0,0.07)";
+      ctx.fillRect(qx * 256, qy * 256, 256, 256);
+    }
+  }
+  // soft mineral mottling
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 40 + rnd() * 130;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rnd() > 0.5 ? vein : accent);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.globalAlpha = 0.05 + rnd() * 0.05;
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // wandering veins (cut at slab joints, as real book-matched slabs)
+  for (let v = 0; v < 16; v++) {
+    let x = rnd() * 512, y = rnd() * 512;
+    let ang = rnd() * Math.PI * 2;
+    ctx.strokeStyle = vein;
+    ctx.globalAlpha = 0.16 + rnd() * 0.3;
+    ctx.lineWidth = 0.8 + rnd() * 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    const steps = 6 + Math.floor(rnd() * 8);
+    for (let s = 0; s < steps; s++) {
+      ang += (rnd() - 0.5) * 0.9;
+      x += Math.cos(ang) * (22 + rnd() * 38);
+      y += Math.sin(ang) * (22 + rnd() * 38);
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    if (rnd() > 0.5) {
+      ctx.globalAlpha *= 0.55;
+      ctx.lineWidth *= 0.55;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (rnd() - 0.5) * 90, y + (rnd() - 0.5) * 90);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  // faint bronze flecks
+  ctx.fillStyle = accent;
+  for (let i = 0; i < 260; i++) {
+    ctx.globalAlpha = 0.05 + rnd() * 0.12;
+    ctx.fillRect(rnd() * 512, rnd() * 512, 1.6, 1.6);
+  }
+  ctx.globalAlpha = 1;
+  // slab joints (tile edges + quadrant split)
+  ctx.strokeStyle = "rgba(8,7,6,0.55)";
+  ctx.lineWidth = 2.5;
+  for (const p of [0, 256, 512]) {
+    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(255,255,255,0.07)";
+  ctx.lineWidth = 1;
+  for (const p of [2, 258]) {
+    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+  }
+  const tex = toTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}

@@ -6,7 +6,7 @@ import {
   PARTITIONS, ROTUNDA,
 } from "@/data/rooms";
 import {
-  makeCeilingPanelTexture, makeCoveTexture, makeMicroCementTexture, makeOakTexture, makeSkylightTexture,
+  makeCeilingPanelTexture, makeCoveTexture, makeMarbleTexture, makeSkylightTexture,
 } from "@/lib/textures";
 
 /*
@@ -248,8 +248,8 @@ function RotundaArc({ from, to, yBase = 0, h, mat }: {
 
 export function FloorPlan() {
   const mats = useMemo(() => {
-    const micro = makeMicroCementTexture();
-    const oak = makeOakTexture();
+    const darkMarble = makeMarbleTexture("#262422", "#d8d2c4", "#8c7a5a");
+    const lightMarble = makeMarbleTexture("#948b7a", "#e8e2d4", "#6e6455");
     const tiled = (tex: THREE.Texture, rx: number, ry: number) => {
       const t = tex.clone();
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -258,7 +258,7 @@ export function FloorPlan() {
       return t;
     };
     const std = (opts: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(opts);
-    const floor = (tex: THREE.Texture) => std({ map: tex, roughness: 0.55, metalness: 0.05, color: "#CFC9BB" });
+    const floor = (tex: THREE.Texture) => std({ map: tex, roughness: 0.34, metalness: 0.08, color: "#ffffff" });
     return {
       wall: std({ color: "#CCC3B2", roughness: 0.95, metalness: 0, side: THREE.DoubleSide }),
       panel: std({ color: "#D8D0C2", roughness: 0.92, metalness: 0, side: THREE.DoubleSide }),
@@ -274,13 +274,13 @@ export function FloorPlan() {
       hedge: std({ color: "#66755C", roughness: 1, metalness: 0 }),
       lawn: std({ color: "#8A9A76", roughness: 1, metalness: 0 }),
       ground: std({ color: "#877F72", roughness: 1, metalness: 0 }),
-      floorBallroom: floor(tiled(micro, 10, 5)),
-      floorCorridor: floor(tiled(micro, 2, 3)),
-      floorPromenade: floor(tiled(micro, 10, 6)),
-      floorRotunda: floor(tiled(micro, 6, 6)),
-      floorGarden: floor(tiled(micro, 3, 4)),
-      oakStrip: floor(tiled(oak, 10, 1)),
-      oakBay: floor(tiled(oak, 8, 2)),
+      floorBallroom: floor(tiled(darkMarble, 12, 6)),
+      floorCorridor: floor(tiled(darkMarble, 3, 3)),
+      floorPromenade: floor(tiled(darkMarble, 12, 7)),
+      floorRotunda: floor(tiled(darkMarble, 8, 8)),
+      floorGarden: floor(tiled(darkMarble, 3, 4)),
+      oakStrip: floor(tiled(lightMarble, 12, 1)),
+      oakBay: floor(tiled(lightMarble, 10, 3)),
       ceilBallroom: new THREE.MeshBasicMaterial({ map: makeCeilingPanelTexture(30, 14), toneMapped: false, color: "#D8D2C2" }),
       ceilPromenade: new THREE.MeshBasicMaterial({ map: makeCeilingPanelTexture(30, 18), toneMapped: false, color: "#D8D2C2" }),
       ceilCorridor: new THREE.MeshBasicMaterial({ map: makeCeilingPanelTexture(6, 8), toneMapped: false, color: "#D8D2C2" }),

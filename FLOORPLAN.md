@@ -141,3 +141,8 @@ and tall proportions); rotunda dome coffers are rings + radial ribs.
   entablature slab + dentils removed and pilasters extruded further;
   ballroom cove-wash planes removed (streak glitch through pilasters),
   lights themselves unchanged; JOURNEY/INDEX toggle moved to top-right.
+- Dark marble floors: main walkways in all zones are now polished dark
+  marble slabs (near-black, pale veining, faint bronze fleck, ~1.2 m
+  slabs) matching the classical column era; alcove strips and promenade
+  display bays are a lighter warm marble inlay. Supersedes the earlier
+  micro-cement + oak flooring.
