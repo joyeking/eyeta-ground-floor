@@ -6,7 +6,7 @@ import {
   PARTITIONS, ROTUNDA,
 } from "@/data/rooms";
 import {
-  makeCeilingPanelTexture, makeCoveTexture, makeMarbleTexture, makeSkylightTexture,
+  makeCeilingPanelTexture, makeCoveTexture, makeMarbleTexture, makePlasterTexture, makeSkylightTexture,
 } from "@/lib/textures";
 
 /*
@@ -45,8 +45,8 @@ function SegWall({ a, b, h, mat, baseMat, thickness = 0.24, yBase = 0, base = tr
         <boxGeometry args={[len + thickness * 0.5, h, thickness]} />
       </mesh>
       {base && (
-        <mesh position={[0, 0.06, 0]} material={baseMat}>
-          <boxGeometry args={[len + thickness * 0.5 + 0.02, 0.12, thickness + 0.03]} />
+        <mesh position={[0, 0.1, 0]} material={baseMat}>
+          <boxGeometry args={[len + thickness * 0.5 + 0.02, 0.2, thickness + 0.03]} />
         </mesh>
       )}
     </group>
@@ -260,13 +260,13 @@ export function FloorPlan() {
     const std = (opts: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(opts);
     const floor = (tex: THREE.Texture) => std({ map: tex, roughness: 0.34, metalness: 0.08, color: "#ffffff" });
     return {
-      wall: std({ color: "#CCC3B2", roughness: 0.95, metalness: 0, side: THREE.DoubleSide }),
+      wall: std({ map: makePlasterTexture("#d9d0bf"), color: "#ffffff", roughness: 0.96, metalness: 0, side: THREE.DoubleSide }),
       panel: std({ color: "#D8D0C2", roughness: 0.92, metalness: 0, side: THREE.DoubleSide }),
       trim: std({ color: "#E9DFDB", roughness: 0.9, metalness: 0, side: THREE.DoubleSide }), // columns/arches: light grey-rose
       archLower: std({ color: "#AC9E88", roughness: 0.95, metalness: 0, side: THREE.DoubleSide }), // recess below arch springline
       linen: std({ color: "#DFD5BE", roughness: 1, metalness: 0, side: THREE.DoubleSide }),
       dome: std({ color: "#D3CBB9", roughness: 0.95, metalness: 0, side: THREE.DoubleSide }),
-      dark: std({ color: "#2A2927", roughness: 0.85, metalness: 0.1 }),
+      dark: std({ map: tiled(darkMarble, 10, 1), roughness: 0.35, metalness: 0.06 }), // dark marble skirting/features
       woodDark: std({ color: "#4A3A2C", roughness: 0.55, metalness: 0.25 }),
       bronze: std({ color: "#8C6A48", roughness: 0.35, metalness: 0.85, side: THREE.DoubleSide }),
       bulb: new THREE.MeshBasicMaterial({ color: "#FFE9C9", toneMapped: false }),
@@ -317,7 +317,7 @@ export function FloorPlan() {
   const [rcx, rcz] = ROTUNDA.centre;
 
   const flutedGeos = useMemo(() => ({
-    ballroom: makeFlutedShaft(0.3, 0.255, 4.7),
+    ballroom: makeFlutedShaft(0.34, 0.29, 6.96),
     west: makeFlutedShaft(0.27, 0.23, 4.7),
     east: makeFlutedShaft(0.27, 0.23, 4.7),
     prom: makeFlutedShaft(0.24, 0.205, 4.6),
@@ -420,15 +420,22 @@ export function FloorPlan() {
         <group key={x}>
           {([3.22, 16.78] as const).map((z) => (
             <group key={z} position={[x, 0, z]} rotation={[0, z > 10 ? Math.PI : 0, 0]}>
-              <mesh position={[0, 0.07, 0]} material={mats.trim}><cylinderGeometry args={[0.35, 0.38, 0.14, 24]} /></mesh>
-              <mesh position={[0, 0.19, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.trim}><torusGeometry args={[0.305, 0.045, 10, 28]} /></mesh>
-              <mesh position={[0, 2.61, 0]} geometry={flutedGeos.ballroom} material={mats.trim} />
-              <group position={[0, 4.96, 0]}><IonicCapital mat={mats.trim} width={0.68} depth={0.44} /></group>
+              <mesh position={[0, 0.08, 0]} material={mats.trim}><cylinderGeometry args={[0.39, 0.43, 0.16, 24]} /></mesh>
+              <mesh position={[0, 0.21, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.trim}><torusGeometry args={[0.345, 0.05, 10, 28]} /></mesh>
+              <mesh position={[0, 3.74, 0]} geometry={flutedGeos.ballroom} material={mats.trim} />
+              <group position={[0, 7.22, 0]}><IonicCapital mat={mats.trim} width={0.82} depth={0.52} /></group>
             </group>
           ))}
         </group>
       ))}
       {/* Entablature slab connecting the pilasters removed per feedback. */}
+      {/* Dado rails on the piers between alcoves (classical wall division). */}
+      {([[0.05, 1.15], [4.85, 7.15], [10.85, 13.15], [16.85, 19.15], [22.85, 25.15], [28.85, 29.95]] as Array<[number, number]>).map(([a, b], i) => (
+        <group key={i}>
+          <mesh position={[(a + b) / 2, 1.15, 16.86]} material={mats.trim}><boxGeometry args={[b - a, 0.09, 0.06]} /></mesh>
+          <mesh position={[(a + b) / 2, 1.15, 3.14]} material={mats.trim}><boxGeometry args={[b - a, 0.09, 0.06]} /></mesh>
+        </group>
+      ))}
 
       {/* Arched alcoves: arch band on the face, soffit closing the recess at 4.9 m. */}
       {ALCOVE_X.map((x) => (
@@ -552,6 +559,22 @@ export function FloorPlan() {
           <boxGeometry args={[20, 0.42, 0.5]} />
         </mesh>
       ))}
+      {/* Dado rails + upper panel mouldings dressing the taller promenade walls. */}
+      {([18.84, 1.16] as const).map((z) => (
+        <mesh key={z} position={[51, 1.15, z]} material={mats.trim}><boxGeometry args={[26, 0.09, 0.06]} /></mesh>
+      ))}
+      {[43.2, 47.8, 52.2, 56.8, 61.3].map((x) => (
+        <group key={x}>
+          {([18.84, 1.16] as const).map((z) => (
+            <group key={z}>
+              <mesh position={[x, 5.68, z]} material={mats.trim}><boxGeometry args={[1.5, 0.09, 0.06]} /></mesh>
+              <mesh position={[x, 3.72, z]} material={mats.trim}><boxGeometry args={[1.5, 0.09, 0.06]} /></mesh>
+              <mesh position={[x - 0.75, 4.7, z]} material={mats.trim}><boxGeometry args={[0.09, 1.96, 0.06]} /></mesh>
+              <mesh position={[x + 0.75, 4.7, z]} material={mats.trim}><boxGeometry args={[0.09, 1.96, 0.06]} /></mesh>
+            </group>
+          ))}
+        </group>
+      ))}
 
       {/* Freestanding curved linen partitions on walnut rods. */}
       {PARTITIONS.map((p) => {
@@ -603,7 +626,23 @@ export function FloorPlan() {
       </mesh>
 
       {/*12 radial fluted pilasters (boxes) with capitals. */}
-      {/* Radial pilaster columns under the dome removed per feedback — plain circular wall. */}
+      {/* Radial pilaster columns under the dome removed per feedback. In their place:
+          a moulding band above the niches and panel mouldings between them. */}
+      <mesh position={[rcx, 5.2, rcz]} rotation={[Math.PI / 2, 0, 0]} material={mats.trim}>
+        <torusGeometry args={[8.94, 0.05, 8, 72]} />
+      </mesh>
+      {Array.from({ length: 12 }, (_, i) => i * 30 + 15).map((a) => {
+        const [x, z] = onCircle(rcx, rcz, 8.93, a);
+        const ry = Math.atan2(rcx - x, rcz - z);
+        return (
+          <group key={a} position={[x, 0, z]} rotation={[0, ry, 0]}>
+            <mesh position={[0, 6.55, 0]} material={mats.trim}><boxGeometry args={[1.3, 0.09, 0.06]} /></mesh>
+            <mesh position={[0, 5.25, 0]} material={mats.trim}><boxGeometry args={[1.3, 0.09, 0.06]} /></mesh>
+            <mesh position={[-0.65, 5.9, 0]} material={mats.trim}><boxGeometry args={[0.09, 1.3, 0.06]} /></mesh>
+            <mesh position={[0.65, 5.9, 0]} material={mats.trim}><boxGeometry args={[0.09, 1.3, 0.06]} /></mesh>
+          </group>
+        );
+      })}
 
       {/* Ten deep arched niches with uplight strips. */}
       {NICHE_ANGLES.map((a) => {

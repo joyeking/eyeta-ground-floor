@@ -146,3 +146,10 @@ and tall proportions); rotunda dome coffers are rings + radial ribs.
   slabs) matching the classical column era; alcove strips and promenade
   display bays are a lighter warm marble inlay. Supersedes the earlier
   micro-cement + oak flooring.
+- Full-height columns + classical walls: ballroom pilasters now run from
+  floor to ceiling (capital just under the ceiling, thicker shaft).
+  Walls switch from flat paint to warm lime plaster (procedural trowel
+  texture, #d9d0bf); skirting becomes dark marble to tie into the dark
+  marble floor; dado rails on ballroom piers and promenade walls; upper
+  panel mouldings on the tall promenade walls; rotunda dividing band
+  and panels between niches above the arch line.

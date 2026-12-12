@@ -392,3 +392,37 @@ export function makeMarbleTexture(base: string, vein: string, accent: string) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
+
+/** Warm lime plaster: soft trowel mottling and fine grain for classical walls. */
+export function makePlasterTexture(base: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  let seed = 29;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 130; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 30 + rnd() * 150;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rnd() > 0.5 ? "rgba(255,252,242,0.10)" : "rgba(122,110,92,0.08)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.strokeStyle = "rgba(130,118,100,0.10)";
+  ctx.lineWidth = 1.1;
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath();
+    ctx.arc(rnd() * 512, rnd() * 512, 50 + rnd() * 130, rnd() * 3, rnd() * 3 + 1.1);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 3200; i++) {
+    ctx.fillStyle = rnd() > 0.5 ? "rgba(255,253,246,0.09)" : "rgba(110,100,84,0.07)";
+    ctx.fillRect(rnd() * 512, rnd() * 512, 1.5, 1.5);
+  }
+  const tex = toTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 2);
+  return tex;
+}
