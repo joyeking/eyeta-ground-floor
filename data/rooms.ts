@@ -51,8 +51,8 @@ export type Artwork = {
    Unified palette: walls #EAE6DF, floor #D8D4CB, base #2A2927, warm light. */
 
 export const BALLROOM = { min: [0, 3] as [number, number], max: [30, 17] as [number, number], ceiling: 7.8 };
-export const CORRIDOR = { min: [30, 6] as [number, number], max: [36, 14] as [number, number], ceiling: 4.2 };
-export const PROMENADE = { min: [36, 1] as [number, number], max: [66, 19] as [number, number], cornerRadius: 4, ceiling: 4.0 };
+export const CORRIDOR = { min: [30, 6] as [number, number], max: [36, 14] as [number, number], ceiling: 6.67 };
+export const PROMENADE = { min: [36, 1] as [number, number], max: [66, 19] as [number, number], cornerRadius: 4, ceiling: 6.67 };
 export const ROTUNDA = { centre: [80, 10] as [number, number], radius: 9, ceiling: 7.8 };
 export const GARDEN = { min: [89, 5] as [number, number], max: [97, 15] as [number, number] };
 export const ALCOVE_X = [3, 9, 15, 21, 27];
@@ -69,7 +69,7 @@ const unified = { bg: "#C6BFB0", wall: "#CCC3B2", lamp: "#FFD9AE", accent: "#8C6
 
 export const SPACES: Space[] = [
   { id: "ballroom", name: "Grand Entrance Hall", theme: "Ballroom", min: [0, 3], max: [30, 17], ceiling: 7.8, palette: unified, label: "GRAND ENTRANCE HALL", kicker: "NOW ENTERING", center: [15, 10], routeProgress: 0, viewPoint: [3.5, 10] },
-  { id: "promenade", name: "Curved Exhibition Promenade", theme: "Exhibition Promenade", min: [36, 1], max: [66, 19], ceiling: 4.0, palette: unified, label: "CURVED PROMENADE", kicker: "NOW ENTERING", center: [51, 10], routeProgress: 0, viewPoint: [39.5, 10] },
+  { id: "promenade", name: "Curved Exhibition Promenade", theme: "Exhibition Promenade", min: [36, 1], max: [66, 19], ceiling: 6.67, palette: unified, label: "CURVED PROMENADE", kicker: "NOW ENTERING", center: [51, 10], routeProgress: 0, viewPoint: [39.5, 10] },
   { id: "rotunda", name: "Circular Domed Rotunda", theme: "Domed Rotunda", min: [71, 1], max: [89, 19], ceiling: 7.8, palette: unified, label: "DOMED ROTUNDA", kicker: "NOW ENTERING", center: [80, 10], routeProgress: 0, viewPoint: [74, 10] },
 ];
 

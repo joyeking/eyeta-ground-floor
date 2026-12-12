@@ -318,11 +318,11 @@ export function FloorPlan() {
 
   const flutedGeos = useMemo(() => ({
     ballroom: makeFlutedShaft(0.3, 0.255, 4.7),
-    west: makeFlutedShaft(0.27, 0.23, 3.76),
-    east: makeFlutedShaft(0.27, 0.23, 3.36),
-    prom: makeFlutedShaft(0.24, 0.205, 2.88),
+    west: makeFlutedShaft(0.27, 0.23, 4.7),
+    east: makeFlutedShaft(0.27, 0.23, 4.7),
+    prom: makeFlutedShaft(0.24, 0.205, 4.6),
     rotunda: makeFlutedShaft(0.34, 0.29, 6.1),
-    niche: makeFlutedShaft(0.2, 0.17, 1.55),
+    niche: makeFlutedShaft(0.2, 0.17, 2.7),
   }), []);
 
   const dentilRef = useRef<THREE.InstancedMesh>(null);
@@ -399,19 +399,19 @@ export function FloorPlan() {
       <WallRun pts={[[0, 11.8], [0, 17]]} h={H} mat={mats.wall} baseMat={mats.dark} />
       <WallRun pts={[[30, 3], [30, 8.2]]} h={H} mat={mats.wall} baseMat={mats.dark} />
       <WallRun pts={[[30, 11.8], [30, 17]]} h={H} mat={mats.wall} baseMat={mats.dark} />
-      <mesh position={[0, 6.2, 10]} material={mats.wall}><boxGeometry args={[0.24, 3.2, 3.6]} /></mesh>
-      <mesh position={[30, 6.0, 10]} material={mats.wall}><boxGeometry args={[0.24, 3.6, 3.6]} /></mesh>
+      <mesh position={[0, 6.65, 10]} material={mats.wall}><boxGeometry args={[0.24, 2.3, 3.6]} /></mesh>
+      <mesh position={[30, 6.65, 10]} material={mats.wall}><boxGeometry args={[0.24, 2.3, 3.6]} /></mesh>
       {/* Portal columns in the light arch colour — the entrance colour play. */}
       {([8.05, 11.95] as const).map((z) => (
         <group key={z} position={[0, 0, z]}>
-          <IonicColumn shaftGeo={flutedGeos.west} shaftR={0.27} shaftH={3.76} capitalWidth={0.74} capitalDepth={0.6} doubleFace plinth={0.74} mat={mats.trim} />
+          <IonicColumn shaftGeo={flutedGeos.west} shaftR={0.27} shaftH={4.7} capitalWidth={0.74} capitalDepth={0.6} doubleFace plinth={0.74} mat={mats.trim} />
         </group>
       ))}
       {([29.78, 30.22] as const).map((x) => (
         <group key={x}>
           {([8.05, 11.95] as const).map((z) => (
             <group key={z} position={[x, 0, z]}>
-              <IonicColumn shaftGeo={flutedGeos.east} shaftR={0.27} shaftH={3.36} capitalWidth={0.74} capitalDepth={0.6} doubleFace plinth={0.74} mat={mats.trim} />
+              <IonicColumn shaftGeo={flutedGeos.east} shaftR={0.27} shaftH={4.7} capitalWidth={0.74} capitalDepth={0.6} doubleFace plinth={0.74} mat={mats.trim} />
             </group>
           ))}
         </group>
@@ -422,8 +422,8 @@ export function FloorPlan() {
       {/* Pilasters between bays + entablature band. */}
       {[0.45, 6, 12, 18, 24, 29.55].map((x) => (
         <group key={x}>
-          {([3, 17] as const).map((z) => (
-            <group key={z} position={[x, 0, z]} rotation={[0, z === 17 ? Math.PI : 0, 0]}>
+          {([3.12, 16.88] as const).map((z) => (
+            <group key={z} position={[x, 0, z]} rotation={[0, z > 10 ? Math.PI : 0, 0]}>
               <mesh position={[0, 0.07, 0]} material={mats.trim}><cylinderGeometry args={[0.35, 0.38, 0.14, 24]} /></mesh>
               <mesh position={[0, 0.19, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.trim}><torusGeometry args={[0.305, 0.045, 10, 28]} /></mesh>
               <mesh position={[0, 2.61, 0]} geometry={flutedGeos.ballroom} material={mats.trim} />
@@ -462,11 +462,7 @@ export function FloorPlan() {
       <mesh position={[15, H, 10]} rotation={[Math.PI / 2, 0, 0]} material={mats.ceilBallroom}>
         <planeGeometry args={[30, 14]} />
       </mesh>
-      {[6, 12, 18, 24].map((x) => (
-        <mesh key={x} position={[x, H - 0.25, 10]} material={mats.trim}>
-          <boxGeometry args={[0.4, 0.5, 14]} />
-        </mesh>
-      ))}
+      {/* Ceiling rib slabs removed per feedback. */}
       {[9, 21].map((x) => (
         <group key={x}>
           <mesh position={[x, H - 0.005, 10]} rotation={[Math.PI / 2, 0, 0]} material={mats.dark}>
@@ -505,11 +501,11 @@ export function FloorPlan() {
       {/* Portal trim at promenade entry: jambs + lintel band. */}
       {([8, 12] as const).map((z) => (
         <group key={z} position={[36, 0, z]}>
-          <IonicColumn shaftGeo={flutedGeos.prom} shaftR={0.24} shaftH={2.88} capitalWidth={0.66} capitalDepth={0.54} doubleFace plinth={0.64} mat={mats.trim} />
+          <IonicColumn shaftGeo={flutedGeos.prom} shaftR={0.24} shaftH={4.6} capitalWidth={0.66} capitalDepth={0.54} doubleFace plinth={0.64} mat={mats.trim} />
         </group>
       ))}
-      <mesh position={[36, 3.65, 10]} material={mats.trim}><boxGeometry args={[0.34, 0.3, 4.5]} /></mesh>
-      <mesh position={[36, 3.85, 10]} material={mats.wall}><boxGeometry args={[0.24, 0.3, 4]} /></mesh>
+      <mesh position={[36, 5.35, 10]} material={mats.trim}><boxGeometry args={[0.34, 0.3, 4.5]} /></mesh>
+      <mesh position={[36, 6.08, 10]} material={mats.wall}><boxGeometry args={[0.24, 1.18, 4]} /></mesh>
 
       {/* ============ 3. CURVED EXHIBITION PROMENADE ============ */}
       <FloorRect cx={51} cz={10} w={30} d={18} mat={mats.floorPromenade} />
@@ -518,40 +514,43 @@ export function FloorPlan() {
       <FloorRect cx={51} cz={4} w={24} d={6} mat={mats.oakBay} y={0.005} />
 
       {/* Rounded-rectangle perimeter walls, h 4.0. */}
-      <WallRun pts={[[40, 19], [62, 19]]} h={4} mat={mats.wall} baseMat={mats.dark} />
-      <WallRun pts={[[40, 1], [62, 1]]} h={4} mat={mats.wall} baseMat={mats.dark} />
-      <WallRun pts={[[36, 5], [36, 8]]} h={4} mat={mats.wall} baseMat={mats.dark} />
-      <WallRun pts={[[36, 12], [36, 15]]} h={4} mat={mats.wall} baseMat={mats.dark} />
-      <WallRun pts={[[66, 5], [66, 8]]} h={4} mat={mats.wall} baseMat={mats.dark} />
-      <WallRun pts={[[66, 12], [66, 15]]} h={4} mat={mats.wall} baseMat={mats.dark} />
-      <WallRun pts={arcPoints(62, 15, 4, 0, 90, 11)} h={4} mat={mats.wall} baseMat={mats.dark} />
-      <WallRun pts={arcPoints(62, 5, 4, -90, 0, 11)} h={4} mat={mats.wall} baseMat={mats.dark} />
-      <WallRun pts={arcPoints(40, 5, 4, 180, 270, 11)} h={4} mat={mats.wall} baseMat={mats.dark} />
-      <WallRun pts={arcPoints(40, 15, 4, 90, 180, 11)} h={4} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={[[40, 19], [62, 19]]} h={6.67} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={[[40, 1], [62, 1]]} h={6.67} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={[[36, 5], [36, 8]]} h={6.67} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={[[36, 12], [36, 15]]} h={6.67} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={[[66, 5], [66, 8]]} h={6.67} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={[[66, 12], [66, 15]]} h={6.67} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={arcPoints(62, 15, 4, 0, 90, 11)} h={6.67} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={arcPoints(62, 5, 4, -90, 0, 11)} h={6.67} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={arcPoints(40, 5, 4, 180, 270, 11)} h={6.67} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={arcPoints(40, 15, 4, 90, 180, 11)} h={6.67} mat={mats.wall} baseMat={mats.dark} />
       {/* East portal lintel to the rotunda neck. */}
-      <mesh position={[66, 3.85, 10]} material={mats.wall}><boxGeometry args={[0.24, 0.3, 4]} /></mesh>
+      <mesh position={[66, 6.08, 10]} material={mats.wall}><boxGeometry args={[0.24, 1.18, 4]} /></mesh>
       {([8, 12] as const).map((z) => (
         <group key={z} position={[66, 0, z]}>
-          <IonicColumn shaftGeo={flutedGeos.prom} shaftR={0.24} shaftH={2.88} capitalWidth={0.66} capitalDepth={0.54} doubleFace plinth={0.64} mat={mats.trim} />
+          <IonicColumn shaftGeo={flutedGeos.prom} shaftR={0.24} shaftH={4.6} capitalWidth={0.66} capitalDepth={0.54} doubleFace plinth={0.64} mat={mats.trim} />
         </group>
       ))}
-      <mesh position={[66, 3.65, 10]} material={mats.trim}><boxGeometry args={[0.34, 0.3, 4.5]} /></mesh>
+      <mesh position={[66, 5.35, 10]} material={mats.trim}><boxGeometry args={[0.34, 0.3, 4.5]} /></mesh>
       {/* Neck walls into the rotunda. */}
-      <WallRun pts={[[66, 8], [71.3, 8]]} h={4} mat={mats.wall} baseMat={mats.dark} />
-      <WallRun pts={[[66, 12], [71.3, 12]]} h={4} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={[[66, 8], [71.3, 8]]} h={6.67} mat={mats.wall} baseMat={mats.dark} />
+      <WallRun pts={[[66, 12], [71.3, 12]]} h={6.67} mat={mats.wall} baseMat={mats.dark} />
       <FloorRect cx={68.5} cz={10} w={5.5} d={4} mat={mats.floorPromenade} y={0.004} />
+      <mesh position={[68.65, 6.67, 10]} rotation={[Math.PI / 2, 0, 0]} material={mats.ceilCorridor}>
+        <planeGeometry args={[5.5, 4]} />
+      </mesh>
 
       {/* Suspended ceiling + continuous curved-ribbon cove logic (straight runs + wash). */}
-      <mesh position={[51, 4, 10]} rotation={[Math.PI / 2, 0, 0]} material={mats.ceilPromenade}>
+      <mesh position={[51, 6.67, 10]} rotation={[Math.PI / 2, 0, 0]} material={mats.ceilPromenade}>
         <planeGeometry args={[30, 18]} />
       </mesh>
       {[1.35, 18.65].map((z) => (
-        <mesh key={z} position={[51, 3.82, z]} material={mats.coveStrip}>
+        <mesh key={z} position={[51, 6.42, z]} material={mats.coveStrip}>
           <boxGeometry args={[26, 0.07, 0.07]} />
         </mesh>
       ))}
-      <mesh position={[51, 3.35, 1.14]} material={coveWash}><planeGeometry args={[26, 0.9]} /></mesh>
-      <mesh position={[51, 3.35, 18.86]} rotation={[0, Math.PI, 0]} material={coveWash}><planeGeometry args={[26, 0.9]} /></mesh>
+      <mesh position={[51, 5.9, 1.14]} material={coveWash}><planeGeometry args={[26, 0.9]} /></mesh>
+      <mesh position={[51, 5.9, 18.86]} rotation={[0, Math.PI, 0]} material={coveWash}><planeGeometry args={[26, 0.9]} /></mesh>
 
       {/* Bench-style display ledges along the long walls. */}
       {[1.4, 18.6].map((z) => (
@@ -595,8 +594,8 @@ export function FloorPlan() {
 
       <RotundaArc from={13} to={167} h={ROTUNDA.ceiling} mat={mats.wall} />
       <RotundaArc from={193} to={347} h={ROTUNDA.ceiling} mat={mats.wall} />
-      <RotundaArc from={167} to={193} yBase={4.4} h={ROTUNDA.ceiling - 4.4} mat={mats.wall} />
-      <RotundaArc from={-13} to={13} yBase={4.4} h={ROTUNDA.ceiling - 4.4} mat={mats.wall} />
+      <RotundaArc from={167} to={193} yBase={5.5} h={ROTUNDA.ceiling - 5.5} mat={mats.wall} />
+      <RotundaArc from={-13} to={13} yBase={5.5} h={ROTUNDA.ceiling - 5.5} mat={mats.wall} />
       {/* Shadow-gap baseboard ring (two arcs the portals interrupt). */}
       <RotundaArc from={13} to={167} h={0.12} mat={mats.dark} />
       <RotundaArc from={193} to={347} h={0.12} mat={mats.dark} />
@@ -610,17 +609,7 @@ export function FloorPlan() {
       </mesh>
 
       {/*12 radial fluted pilasters (boxes) with capitals. */}
-      {Array.from({ length: 12 }, (_, i) => i * 30 + 15).map((a) => {
-        const [x, z] = onCircle(rcx, rcz, 8.95, a);
-        return (
-          <group key={a} position={[x, 0, z]} rotation={[0, rad(90 - a) + Math.PI, 0]}>
-            <mesh position={[0, 0.08, 0]} material={mats.trim}><cylinderGeometry args={[0.4, 0.44, 0.16, 24]} /></mesh>
-            <mesh position={[0, 0.22, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.trim}><torusGeometry args={[0.345, 0.05, 10, 28]} /></mesh>
-            <mesh position={[0, 3.31, 0]} geometry={flutedGeos.rotunda} material={mats.trim} />
-            <group position={[0, 6.36, 0]}><IonicCapital mat={mats.trim} width={0.85} depth={0.55} /></group>
-          </group>
-        );
-      })}
+      {/* Radial pilaster columns under the dome removed per feedback — plain circular wall. */}
 
       {/* Ten deep arched niches with uplight strips. */}
       {NICHE_ANGLES.map((a) => {
@@ -659,12 +648,12 @@ export function FloorPlan() {
         const ry = Math.atan2(rcx - x, rcz - z);
         return (
           <group key={a} position={[x, 0, z]} rotation={[0, ry, 0]}>
-            <mesh position={[0, 2.4, 0]} material={mats.trim}>
+            <mesh position={[0, 3.5, 0]} material={mats.trim}>
               <torusGeometry args={[2.0, 0.14, 8, 28, Math.PI]} />
             </mesh>
             {[-2.0, 2.0].map((ox) => (
               <group key={ox} position={[ox, 0, 0.05]}>
-                <IonicColumn shaftGeo={flutedGeos.niche} shaftR={0.2} shaftH={1.55} capitalWidth={0.52} capitalDepth={0.42} plinth={0.52} mat={mats.trim} />
+                <IonicColumn shaftGeo={flutedGeos.niche} shaftR={0.2} shaftH={2.7} capitalWidth={0.52} capitalDepth={0.42} plinth={0.52} mat={mats.trim} />
               </group>
             ))}
           </group>

@@ -129,3 +129,10 @@ and tall proportions); rotunda dome coffers are rings + radial ribs.
   Camera gains clamped vertical look (mouse drag / pointer-lock /
   PageUp/PageDown, +36 degrees max) so the dome and arch lamps are
   visible; touch vertical drag remains walking.
+- Height/speed pass: exhibition zone (corridor, promenade, neck) raised
+  from 4.0/4.2 m to 6.67 m (+2/3); all inter-hall doorways raised to
+  5.5 m, matching the ballroom column height (portal columns re-shafted
+  to suit, rotunda portal arches spring at 3.5 m under a 5.5 m head).
+  Rotunda radial pilaster columns removed. Ballroom engaged columns
+  extrude further from the wall face. Ballroom ceiling rib slabs
+  removed. Wheel impulse and top walk speed increased.

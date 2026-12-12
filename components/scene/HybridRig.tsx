@@ -11,7 +11,7 @@ import { useGallery } from "@/lib/store";
 
 const ACCEL = 20;
 const DAMPING = 7;
-const MAX_SPEED = 3.2;
+const MAX_SPEED = 3.8;
 const RADIUS = 0.32;
 const LOOK_SENSITIVITY = 0.0034;
 const LOOK_SMOOTHING = 13;
@@ -183,7 +183,7 @@ export function HybridRig() {
       forward.set(-Math.sin(yaw.current), 0, -Math.cos(yaw.current));
       // inverted: scrolling down steps backward, scrolling up steps forward
       lastMove.current = performance.now();
-      vel.current.addScaledVector(forward, -clamp(e.deltaY + e.deltaX, -120, 120) * 0.025);
+      vel.current.addScaledVector(forward, -clamp(e.deltaY + e.deltaX, -120, 120) * 0.04);
     };
     el.addEventListener("pointerdown", onDown);
     window.addEventListener("pointermove", onMove);
