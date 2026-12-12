@@ -136,3 +136,8 @@ and tall proportions); rotunda dome coffers are rings + radial ribs.
   Rotunda radial pilaster columns removed. Ballroom engaged columns
   extrude further from the wall face. Ballroom ceiling rib slabs
   removed. Wheel impulse and top walk speed increased.
+- Screenshot feedback pass: caption box halved and walk hints no longer
+  duplicated inside it (top pill is the single walk hint); ballroom
+  entablature slab + dentils removed and pilasters extruded further;
+  ballroom cove-wash planes removed (streak glitch through pilasters),
+  lights themselves unchanged; JOURNEY/INDEX toggle moved to top-right.

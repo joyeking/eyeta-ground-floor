@@ -43,9 +43,11 @@ export function RoomCaption() {
           <button type="button" aria-label="Previous room" onClick={() => goRoom(-1)}>←</button>
           <button type="button" aria-label="Next room" onClick={() => goRoom(1)}>→</button>
         </div>
-        <p className="walk-hint" aria-live="polite">
-          {hints.map((h) => <span key={h}>{h}</span>)}
-        </p>
+        {(inspectedId || detailOpen) && (
+          <p className="walk-hint" aria-live="polite">
+            {hints.map((h) => <span key={h}>{h}</span>)}
+          </p>
+        )}
       </div>
     </div>
   );

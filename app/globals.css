@@ -130,9 +130,9 @@ button { cursor: pointer; }
   bottom: 5vh;
   display: flex;
   align-items: flex-end;
-  gap: 34px;
-  max-width: min(880px, 88vw);
-  padding: 18px 26px 16px;
+  gap: 18px;
+  max-width: min(520px, 86vw);
+  padding: 10px 16px 9px;
   pointer-events: none;
   color: var(--ink);
   background: rgba(239, 231, 210, 0.42);
@@ -143,12 +143,12 @@ button { cursor: pointer; }
   box-shadow: 0 14px 46px rgba(10, 11, 10, 0.12);
 }
 .room-copy { min-width: 0; }
-.room-caption .eyebrow { color: rgba(10, 11, 10, 0.58); margin: 0 0 8px; }
+.room-caption .eyebrow { color: rgba(10, 11, 10, 0.58); margin: 0 0 5px; }
 .room-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; flex: none; }
 .room-title {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: clamp(28px, 4.8vw, 64px);
+  font-size: clamp(20px, 2.6vw, 38px);
   line-height: 1;
   letter-spacing: 0.06em;
   margin: 0;
@@ -169,7 +169,7 @@ button { cursor: pointer; }
   border: 1px solid rgba(10,11,10,.22); background: rgba(255,255,255,.35); color: var(--ink);
   font-size: 17px;
 }
-.walk-hint { display: flex; flex-direction: column; gap: 4px; margin: 0; font-family: var(--serif); font-size: 13px; letter-spacing: 0.14em; color: rgba(10,11,10,.62); }
+.walk-hint { display: flex; flex-direction: column; gap: 3px; margin: 0; font-family: var(--serif); font-size: 11px; letter-spacing: 0.12em; color: rgba(10,11,10,.62); }
 .minimap { position: absolute; z-index: 25; right: 4vw; bottom: 6vh; width: clamp(180px, 24vw, 320px); padding: 10px 10px 8px; border-radius: 12px; background: rgba(10,11,10,.5); backdrop-filter: blur(4px); }
 .minimap .alcove { fill: rgba(239,231,210,.18); }
 .minimap .corridor { fill: rgba(239,231,210,.03); stroke: rgba(239,231,210,.35); stroke-width: .3; cursor: pointer; }
@@ -180,7 +180,7 @@ button { cursor: pointer; }
 .minimap .route-line { stroke: rgba(239,231,210,.35); stroke-width: .3; stroke-dasharray: 1.2 1; }
 .minimap .visitor { stroke: #0a0b0a; stroke-width: .35; }
 .minimap-text { fill: rgba(239,231,210,.75); font-size: 1.7px; letter-spacing: .18px; font-family: var(--sans); }
-@media (max-width: 640px) { .minimap { width: 158px; right: 3vw; bottom: 15vh; } }
+@media (max-width: 640px) { .minimap { width: 158px; right: 3vw; bottom: 15vh; } .view-toggle { top: calc(max(18px, env(safe-area-inset-top)) + 62px); right: 12px; } }
 .minimap svg { width: 100%; overflow: visible; }
 .minimap .room { fill: rgba(239,231,210,.03); stroke: rgba(239,231,210,.35); stroke-width: 1; cursor: pointer; }
 .minimap .room.active { fill: rgba(200,114,62,.28); stroke: var(--ochre); }

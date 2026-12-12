@@ -328,10 +328,6 @@ export function FloorPlan() {
   const dentilRef = useRef<THREE.InstancedMesh>(null);
   const dentilTransforms = useMemo(() => {
     const list: Array<{ p: [number, number, number]; rotY: number }> = [];
-    for (let x = 0.35; x < 29.8; x += 0.27) {
-      list.push({ p: [x, 5.3, 16.9], rotY: 0 });
-      list.push({ p: [x, 5.3, 3.1], rotY: 0 });
-    }
     for (let a = 0; a < 360; a += 1.75) {
       const [x, z] = onCircle(rcx, rcz, 8.82, a);
       list.push({ p: [x, 7.32, z], rotY: rad(90 - a) });
@@ -422,7 +418,7 @@ export function FloorPlan() {
       {/* Pilasters between bays + entablature band. */}
       {[0.45, 6, 12, 18, 24, 29.55].map((x) => (
         <group key={x}>
-          {([3.12, 16.88] as const).map((z) => (
+          {([3.22, 16.78] as const).map((z) => (
             <group key={z} position={[x, 0, z]} rotation={[0, z > 10 ? Math.PI : 0, 0]}>
               <mesh position={[0, 0.07, 0]} material={mats.trim}><cylinderGeometry args={[0.35, 0.38, 0.14, 24]} /></mesh>
               <mesh position={[0, 0.19, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.trim}><torusGeometry args={[0.305, 0.045, 10, 28]} /></mesh>
@@ -432,9 +428,7 @@ export function FloorPlan() {
           ))}
         </group>
       ))}
-      {[3.06, 16.94].map((z) => (
-        <mesh key={z} position={[15, 5.55, z]} material={mats.trim}><boxGeometry args={[30, 0.35, 0.1]} /></mesh>
-      ))}
+      {/* Entablature slab connecting the pilasters removed per feedback. */}
 
       {/* Arched alcoves: arch band on the face, soffit closing the recess at 4.9 m. */}
       {ALCOVE_X.map((x) => (
@@ -483,8 +477,8 @@ export function FloorPlan() {
           <boxGeometry args={[0.09, 0.09, 13.5]} />
         </mesh>
       ))}
-      <mesh position={[15, 6.9, 3.08]} material={coveWash}><planeGeometry args={[29, 1.1]} /></mesh>
-      <mesh position={[15, 6.9, 16.92]} rotation={[0, Math.PI, 0]} material={coveWash}><planeGeometry args={[29, 1.1]} /></mesh>
+      {/* Ballroom cove-wash planes removed (streak glitch where they sliced
+          through pilasters/openings); cove strips and skylights unchanged. */}
 
       {/* ============ 2. TRANSITION CORRIDOR ============ */}
       <FloorRect cx={33} cz={10} w={6} d={8} mat={mats.floorCorridor} />
