@@ -11,7 +11,7 @@ import { ARTWORKS } from "@/data/rooms";
 import { progressNearPoint } from "@/lib/route";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
-const MOVEMENT_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+const MOVEMENT_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown"]);
 
 export function GalleryExperience() {
   useReducedMotion();
@@ -99,7 +99,7 @@ export function GalleryExperience() {
           <p className="controls-hint" aria-live="polite">
             {touchHint
               ? "DRAG LEFT/RIGHT TO LOOK · DRAG UP/DOWN TO WALK · TAP A PAINTING FOR DETAILS"
-              : "WASD OR ARROWS TO WALK · DRAG TO TURN · DOUBLE-CLICK FOR MOUSE LOOK · SCROLL TO MOVE"}
+              : "WASD OR ARROWS TO WALK · DRAG TO LOOK (UP FOR THE DOME) · DOUBLE-CLICK FOR MOUSE LOOK · SCROLL TO MOVE"}
           </p>
         </div>
       )}

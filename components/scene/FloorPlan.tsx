@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   ALCOVE_DEPTH, ALCOVE_WIDTH, ALCOVE_X, BALLROOM, CORRIDOR, NICHE_ANGLES,
@@ -78,6 +78,85 @@ function makeGlowTexture() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.needsUpdate = true;
   return tex;
+}
+
+/** Fluted Ionic shaft: tapered, slight entasis, 24 concave flutes. */
+function makeFlutedShaft(rBottom: number, rTop: number, h: number, flutes = 24) {
+  const geo = new THREE.CylinderGeometry(rTop, rBottom, h, 144, 10, true);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const rad0 = Math.hypot(x, z);
+    if (rad0 < 1e-6) continue;
+    const th = Math.atan2(z, x);
+    const v = (pos.getY(i) + h / 2) / h;
+    const baseR = rBottom + (rTop - rBottom) * v;
+    const entasis = 1 + 0.018 * Math.sin(Math.PI * v);
+    const groove = Math.pow(Math.abs(Math.sin((th * flutes) / 2)), 0.65);
+    const desired = baseR * entasis * (1 - 0.05 * (1 - groove));
+    const s = desired / rad0;
+    pos.setX(i, x * s);
+    pos.setZ(i, z * s);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Ionic capital: necking ring, echinus, bolster with volute scrolls, abacus. Origin at shaft top. */
+function IonicCapital({ mat, width = 0.72, depth = 0.46, doubleFace = false }: {
+  mat: THREE.Material; width?: number; depth?: number; doubleFace?: boolean;
+}) {
+  return (
+    <group>
+      <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]} material={mat}>
+        <torusGeometry args={[width * 0.3, 0.028, 8, 28]} />
+      </mesh>
+      <mesh position={[0, 0.15, 0]} material={mat}>
+        <cylinderGeometry args={[width * 0.37, width * 0.29, 0.18, 24, 1, true]} />
+      </mesh>
+      <mesh position={[0, 0.32, depth * 0.18]} rotation={[0, 0, Math.PI / 2]} material={mat}>
+        <cylinderGeometry args={[width * 0.115, width * 0.115, width * 0.94, 14]} />
+      </mesh>
+      {(doubleFace ? [1, -1] : [1]).map((sg) => (
+        <group key={sg}>
+          {[-1, 1].map((sd) => (
+            <mesh key={sd} position={[sd * width * 0.32, 0.32, sg * (depth / 2 + 0.02)]} material={mat}>
+              <torusGeometry args={[width * 0.125, 0.03, 8, 20]} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.32, sg * (depth / 2 + 0.05)]} scale={[1, 1, 0.55]} material={mat}>
+            <sphereGeometry args={[width * 0.095, 14, 10]} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 0.5, depth * 0.16]} material={mat}>
+        <boxGeometry args={[width + 0.14, 0.09, depth + 0.16]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Free-standing Ionic column: plinth, torus base, fluted shaft, volute capital. Origin at floor centre. */
+function IonicColumn({ shaftGeo, shaftR, shaftH, capitalWidth, capitalDepth, doubleFace = false, plinth = 0.72, mat }: {
+  shaftGeo: THREE.BufferGeometry; shaftR: number; shaftH: number;
+  capitalWidth: number; capitalDepth: number; doubleFace?: boolean; plinth?: number; mat: THREE.Material;
+}) {
+  const baseY = 0.18;
+  return (
+    <group>
+      <mesh position={[0, 0.09, 0]} material={mat}>
+        <boxGeometry args={[plinth, 0.18, plinth]} />
+      </mesh>
+      <mesh position={[0, baseY + 0.05, 0]} rotation={[Math.PI / 2, 0, 0]} material={mat}>
+        <torusGeometry args={[shaftR * 1.08, 0.045, 10, 28]} />
+      </mesh>
+      <mesh position={[0, baseY + 0.08 + shaftH / 2, 0]} geometry={shaftGeo} material={mat} />
+      <group position={[0, baseY + 0.08 + shaftH, 0]}>
+        <IonicCapital mat={mat} width={capitalWidth} depth={capitalDepth} doubleFace={doubleFace} />
+      </group>
+    </group>
+  );
 }
 
 /** Spot fixture hanging from the apex of an arch, aimed down at the work below. */
@@ -207,6 +286,7 @@ export function FloorPlan() {
       ceilCorridor: new THREE.MeshBasicMaterial({ map: makeCeilingPanelTexture(6, 8), toneMapped: false, color: "#D8D2C2" }),
       skylight: new THREE.MeshBasicMaterial({ map: makeSkylightTexture(6.5, 4.2), toneMapped: false, color: "#FFFBEC" }),
       oculus: new THREE.MeshBasicMaterial({ map: makeSkylightTexture(6, 6), color: "#FFF6DE", toneMapped: false }),
+      oculusPane: new THREE.MeshBasicMaterial({ color: "#FFF3DC", toneMapped: false }),
       coveStrip: new THREE.MeshBasicMaterial({ color: "#FFE7C4", toneMapped: false }),
     };
   }, []);
@@ -236,6 +316,69 @@ export function FloorPlan() {
   const H = BALLROOM.ceiling;
   const [rcx, rcz] = ROTUNDA.centre;
 
+  const flutedGeos = useMemo(() => ({
+    ballroom: makeFlutedShaft(0.3, 0.255, 4.7),
+    west: makeFlutedShaft(0.27, 0.23, 3.76),
+    east: makeFlutedShaft(0.27, 0.23, 3.36),
+    prom: makeFlutedShaft(0.24, 0.205, 2.88),
+    rotunda: makeFlutedShaft(0.34, 0.29, 6.1),
+    niche: makeFlutedShaft(0.2, 0.17, 1.55),
+  }), []);
+
+  const dentilRef = useRef<THREE.InstancedMesh>(null);
+  const dentilTransforms = useMemo(() => {
+    const list: Array<{ p: [number, number, number]; rotY: number }> = [];
+    for (let x = 0.35; x < 29.8; x += 0.27) {
+      list.push({ p: [x, 5.3, 16.9], rotY: 0 });
+      list.push({ p: [x, 5.3, 3.1], rotY: 0 });
+    }
+    for (let a = 0; a < 360; a += 1.75) {
+      const [x, z] = onCircle(rcx, rcz, 8.82, a);
+      list.push({ p: [x, 7.32, z], rotY: rad(90 - a) });
+    }
+    return list;
+  }, []);
+  useLayoutEffect(() => {
+    const m = dentilRef.current;
+    if (!m) return;
+    const mat4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const eu = new THREE.Euler();
+    const one = new THREE.Vector3(1, 1, 1);
+    dentilTransforms.forEach((tr, i) => {
+      q.setFromEuler(eu.set(0, tr.rotY, 0));
+      mat4.compose(new THREE.Vector3(tr.p[0], tr.p[1], tr.p[2]), q, one);
+      m.setMatrixAt(i, mat4);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  }, [dentilTransforms]);
+
+  // Coffered dome specs: 12 sectors x 3 coffer rows + 12 oculus windows.
+  const domePanels = (() => {
+    const coffers: Array<{ pos: [number, number, number]; w: number; h: number; key: string }> = [];
+    const windows: Array<{ pos: [number, number, number]; key: string }> = [];
+    const surf = (theta: number, aDeg: number, inset: number): [number, number, number] => {
+      const rho = 9.2 * Math.sin(theta);
+      const [px, pz] = onCircle(rcx, rcz, rho, aDeg);
+      return [rcx + (px - rcx) * inset, 6.82 + 4.784 * Math.cos(theta) * inset, rcz + (pz - rcz) * inset];
+    };
+    for (let s = 0; s < 12; s++) {
+      const a = s * 30 + 15;
+      windows.push({ pos: surf(0.42, a, 0.97), key: "win" + s });
+      for (const theta of [0.62, 0.92, 1.2]) {
+        const rho = 9.2 * Math.sin(theta);
+        const slope = Math.hypot(9.2 * Math.cos(theta), 4.784 * Math.sin(theta));
+        coffers.push({
+          pos: surf(theta, a, 0.97),
+          w: rho * (Math.PI / 6) * 0.8,
+          h: slope * 0.3 * 0.78,
+          key: "cof" + s + "-" + theta,
+        });
+      }
+    }
+    return { coffers, windows };
+  })();
+
   return (
     <group>
       {/* Outside ground so doorways never open onto the void. */}
@@ -260,19 +403,15 @@ export function FloorPlan() {
       <mesh position={[30, 6.0, 10]} material={mats.wall}><boxGeometry args={[0.24, 3.6, 3.6]} /></mesh>
       {/* Portal columns in the light arch colour — the entrance colour play. */}
       {([8.05, 11.95] as const).map((z) => (
-        <group key={z}>
-          <mesh position={[0.22, 2.3, z]} material={mats.trim}><boxGeometry args={[0.42, 4.6, 0.55]} /></mesh>
-          <mesh position={[0.22, 4.32, z]} material={mats.trim}><boxGeometry args={[0.52, 0.3, 0.72]} /></mesh>
-          <mesh position={[0.22, 0.18, z]} material={mats.trim}><boxGeometry args={[0.5, 0.36, 0.66]} /></mesh>
+        <group key={z} position={[0, 0, z]}>
+          <IonicColumn shaftGeo={flutedGeos.west} shaftR={0.27} shaftH={3.76} capitalWidth={0.74} capitalDepth={0.6} doubleFace plinth={0.74} mat={mats.trim} />
         </group>
       ))}
       {([29.78, 30.22] as const).map((x) => (
         <group key={x}>
           {([8.05, 11.95] as const).map((z) => (
-            <group key={z}>
-              <mesh position={[x, 2.1, z]} material={mats.trim}><boxGeometry args={[0.42, 4.2, 0.55]} /></mesh>
-              <mesh position={[x, 3.92, z]} material={mats.trim}><boxGeometry args={[0.52, 0.3, 0.72]} /></mesh>
-              <mesh position={[x, 0.18, z]} material={mats.trim}><boxGeometry args={[0.5, 0.36, 0.66]} /></mesh>
+            <group key={z} position={[x, 0, z]}>
+              <IonicColumn shaftGeo={flutedGeos.east} shaftR={0.27} shaftH={3.36} capitalWidth={0.74} capitalDepth={0.6} doubleFace plinth={0.74} mat={mats.trim} />
             </group>
           ))}
         </group>
@@ -283,10 +422,12 @@ export function FloorPlan() {
       {/* Pilasters between bays + entablature band. */}
       {[0.45, 6, 12, 18, 24, 29.55].map((x) => (
         <group key={x}>
-          {[3.18, 16.82].map((z) => (
-            <group key={z}>
-              <mesh position={[x, H / 2, z]} material={mats.trim}><boxGeometry args={[0.75, H, 0.36]} /></mesh>
-              <mesh position={[x, 6.95, z]} material={mats.trim}><boxGeometry args={[0.95, 0.32, 0.46]} /></mesh>
+          {([3, 17] as const).map((z) => (
+            <group key={z} position={[x, 0, z]} rotation={[0, z === 17 ? Math.PI : 0, 0]}>
+              <mesh position={[0, 0.07, 0]} material={mats.trim}><cylinderGeometry args={[0.35, 0.38, 0.14, 24]} /></mesh>
+              <mesh position={[0, 0.19, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.trim}><torusGeometry args={[0.305, 0.045, 10, 28]} /></mesh>
+              <mesh position={[0, 2.61, 0]} geometry={flutedGeos.ballroom} material={mats.trim} />
+              <group position={[0, 4.96, 0]}><IonicCapital mat={mats.trim} width={0.68} depth={0.44} /></group>
             </group>
           ))}
         </group>
@@ -363,10 +504,8 @@ export function FloorPlan() {
       ))}
       {/* Portal trim at promenade entry: jambs + lintel band. */}
       {([8, 12] as const).map((z) => (
-        <group key={z}>
-          <mesh position={[36, 1.85, z]} material={mats.trim}><boxGeometry args={[0.5, 3.7, 0.52]} /></mesh>
-          <mesh position={[36, 3.48, z]} material={mats.trim}><boxGeometry args={[0.6, 0.28, 0.64]} /></mesh>
-          <mesh position={[36, 0.2, z]} material={mats.trim}><boxGeometry args={[0.58, 0.4, 0.62]} /></mesh>
+        <group key={z} position={[36, 0, z]}>
+          <IonicColumn shaftGeo={flutedGeos.prom} shaftR={0.24} shaftH={2.88} capitalWidth={0.66} capitalDepth={0.54} doubleFace plinth={0.64} mat={mats.trim} />
         </group>
       ))}
       <mesh position={[36, 3.65, 10]} material={mats.trim}><boxGeometry args={[0.34, 0.3, 4.5]} /></mesh>
@@ -392,10 +531,8 @@ export function FloorPlan() {
       {/* East portal lintel to the rotunda neck. */}
       <mesh position={[66, 3.85, 10]} material={mats.wall}><boxGeometry args={[0.24, 0.3, 4]} /></mesh>
       {([8, 12] as const).map((z) => (
-        <group key={z}>
-          <mesh position={[66, 1.85, z]} material={mats.trim}><boxGeometry args={[0.5, 3.7, 0.52]} /></mesh>
-          <mesh position={[66, 3.48, z]} material={mats.trim}><boxGeometry args={[0.6, 0.28, 0.64]} /></mesh>
-          <mesh position={[66, 0.2, z]} material={mats.trim}><boxGeometry args={[0.58, 0.4, 0.62]} /></mesh>
+        <group key={z} position={[66, 0, z]}>
+          <IonicColumn shaftGeo={flutedGeos.prom} shaftR={0.24} shaftH={2.88} capitalWidth={0.66} capitalDepth={0.54} doubleFace plinth={0.64} mat={mats.trim} />
         </group>
       ))}
       <mesh position={[66, 3.65, 10]} material={mats.trim}><boxGeometry args={[0.34, 0.3, 4.5]} /></mesh>
@@ -474,15 +611,13 @@ export function FloorPlan() {
 
       {/*12 radial fluted pilasters (boxes) with capitals. */}
       {Array.from({ length: 12 }, (_, i) => i * 30 + 15).map((a) => {
-        const [x, z] = onCircle(rcx, rcz, 8.68, a);
+        const [x, z] = onCircle(rcx, rcz, 8.95, a);
         return (
-          <group key={a} position={[x, 0, z]} rotation={[0, rad(90 - a), 0]}>
-            <mesh position={[0, ROTUNDA.ceiling / 2, 0]} material={mats.trim}>
-              <boxGeometry args={[0.75, ROTUNDA.ceiling, 0.5]} />
-            </mesh>
-            <mesh position={[0, 7.0, 0]} material={mats.trim}>
-              <boxGeometry args={[1.0, 0.35, 0.64]} />
-            </mesh>
+          <group key={a} position={[x, 0, z]} rotation={[0, rad(90 - a) + Math.PI, 0]}>
+            <mesh position={[0, 0.08, 0]} material={mats.trim}><cylinderGeometry args={[0.4, 0.44, 0.16, 24]} /></mesh>
+            <mesh position={[0, 0.22, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.trim}><torusGeometry args={[0.345, 0.05, 10, 28]} /></mesh>
+            <mesh position={[0, 3.31, 0]} geometry={flutedGeos.rotunda} material={mats.trim} />
+            <group position={[0, 6.36, 0]}><IonicCapital mat={mats.trim} width={0.85} depth={0.55} /></group>
           </group>
         );
       })}
@@ -528,9 +663,9 @@ export function FloorPlan() {
               <torusGeometry args={[2.0, 0.14, 8, 28, Math.PI]} />
             </mesh>
             {[-2.0, 2.0].map((ox) => (
-              <mesh key={ox} position={[ox, 1.2, 0]} material={mats.trim}>
-                <boxGeometry args={[0.3, 2.4, 0.3]} />
-              </mesh>
+              <group key={ox} position={[ox, 0, 0.05]}>
+                <IonicColumn shaftGeo={flutedGeos.niche} shaftR={0.2} shaftH={1.55} capitalWidth={0.52} capitalDepth={0.42} plinth={0.52} mat={mats.trim} />
+              </group>
             ))}
           </group>
         );
@@ -540,16 +675,23 @@ export function FloorPlan() {
       <mesh position={[rcx, 6.82, rcz]} scale={[1, 0.52, 1]} material={mats.dome}>
         <sphereGeometry args={[9.2, 48, 20, 0, Math.PI * 2, 0, 1.38]} />
       </mesh>
-      {[8.2, 6.4, 4.6].map((r, i) => (
-        <mesh key={r} position={[rcx, 8.75 + i * 1.0, rcz]} rotation={[Math.PI / 2, 0, 0]} material={mats.trim}>
-          <torusGeometry args={[r, 0.07, 8, 56]} />
-        </mesh>
+      {/* Dentil course: ballroom entablature + rotunda cornice (one instanced mesh). */}
+      <instancedMesh ref={dentilRef} args={[undefined as any, undefined as any, dentilTransforms.length]} material={mats.trim}>
+        <boxGeometry args={[0.09, 0.11, 0.07]} />
+      </instancedMesh>
+      {/* Geometrical coffers following the dome surface: frame, recess, raised centre panel. */}
+      {domePanels.coffers.map((c) => (
+        <group key={c.key} position={c.pos} onUpdate={(g) => g.lookAt(rcx, 6.82, rcz)}>
+          <mesh material={mats.trim}><boxGeometry args={[c.w, c.h, 0.07]} /></mesh>
+          <mesh position={[0, 0, 0.045]} material={mats.panel}><boxGeometry args={[c.w * 0.72, c.h * 0.7, 0.05]} /></mesh>
+          <mesh position={[0, 0, 0.075]} material={mats.trim}><boxGeometry args={[c.w * 0.38, c.h * 0.36, 0.04]} /></mesh>
+        </group>
       ))}
-      {Array.from({ length: 12 }, (_, i) => i * 30).map((a) => (
-        <group key={a} position={[rcx, 0, rcz]} rotation={[0, rad(-a), 0]}>
-          <mesh position={[6.0, 9.65, 0]} rotation={[0, 0, -0.45]} material={mats.trim}>
-            <boxGeometry args={[5.8, 0.12, 0.18]} />
-          </mesh>
+      {/* Luminous windows ringing the oculus, as in the reference dome. */}
+      {domePanels.windows.map((w) => (
+        <group key={w.key} position={w.pos} onUpdate={(g) => g.lookAt(rcx, 6.82, rcz)}>
+          <mesh material={mats.trim}><boxGeometry args={[0.92, 0.72, 0.06]} /></mesh>
+          <mesh position={[0, 0, 0.045]} material={mats.oculusPane}><boxGeometry args={[0.68, 0.5, 0.05]} /></mesh>
         </group>
       ))}
       <mesh position={[rcx, 11.05, rcz]} rotation={[Math.PI / 2, 0, 0]} material={mats.oculus}>

@@ -118,3 +118,14 @@ and tall proportions); rotunda dome coffers are rings + radial ribs.
   following the curve; the solid semicircle disc is removed so the arch
   opening is genuinely open onto the taupe recess, vault and arch-top
   lamp. Same treatment in the rotunda niches.
+- Classical order pass: all box pilasters/jambs redesigned as Ionic
+  columns (fluted shafts with entasis, necking, echinus, bolster with
+  volute scrolls, abacus, torus bases; engaged half-columns at ballroom
+  bays and rotunda pilasters; free columns with plinths at portals).
+  Dentil courses under the ballroom entablature and rotunda cornice.
+  Dome rebuilt with geometrical coffers (12 sectors x 3 rows, raised
+  centre panels) following the shell, luminous oculus windows, and
+  the layered cornice rings. No staircase, no reference text.
+  Camera gains clamped vertical look (mouse drag / pointer-lock /
+  PageUp/PageDown, +36 degrees max) so the dome and arch lamps are
+  visible; touch vertical drag remains walking.

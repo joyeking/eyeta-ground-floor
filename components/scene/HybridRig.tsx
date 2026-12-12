@@ -34,6 +34,7 @@ const bounds = { minX: 0.4, maxX: 96.6, minZ: 0.4, maxZ: 19.6 };
 // Pose survives JOURNEY<->INDEX remounts so visitors keep their place.
 let persistedPos = new THREE.Vector3(2, EYE_HEIGHT, 10);
 let persistedYaw = -Math.PI / 2;
+let persistedPitch = 0;
 
 type Travel = { pts: THREE.Vector3[]; cum: number[]; total: number; start: number; dur: number };
 function buildTravel(from: THREE.Vector3, to: THREE.Vector3, start: number, speed: number, minMs: number, maxMs: number): Travel {
@@ -104,19 +105,22 @@ export function HybridRig() {
   const { camera, gl } = useThree();
   const setTotalLength = useGallery((s) => s.setTotalLength);
   useEffect(() => setTotalLength(routeLength), [setTotalLength]);
-  useEffect(() => () => { persistedPos.copy(pos.current); persistedYaw = yaw.current; }, []);
+  useEffect(() => () => { persistedPos.copy(pos.current); persistedYaw = yaw.current; persistedPitch = pitch.current; }, []);
 
   const pos = useRef(persistedPos.clone());
   const vel = useRef(new THREE.Vector3());
   const yaw = useRef(persistedYaw);
   const targetYaw = useRef(persistedYaw);
   const lookOffset = useRef(0);
+  const pitch = useRef(persistedPitch);
+  const targetPitch = useRef(persistedPitch);
+  const pitchOffset = useRef(0);
   const lookVel = useRef(0);
   const drag = useRef<{ id: number; x: number; y: number; startY: number; touch: boolean; vx: number } | null>(null);
   const lastTurn = useRef(0);
   const lastMove = useRef(0);
   const lastInspected = useRef<string | null>(null);
-  const saved = useRef({ pos: new THREE.Vector3(), yaw: 0 });
+  const saved = useRef({ pos: new THREE.Vector3(), yaw: 0, pitch: 0 });
   const jump = useRef<Travel | null>(null);
   const inspectTravel = useRef<Travel | null>(null);
   const returnTravel = useRef<Travel | null>(null);
@@ -140,11 +144,19 @@ export function HybridRig() {
           lastTurn.current = performance.now();
           lastMove.current = performance.now();
         }
+        const my = e.movementY || 0;
+        if (Math.abs(my) > 0.5) {
+          const st2 = useGallery.getState();
+          if (st2.inspectedId) pitchOffset.current = clamp(pitchOffset.current - my * LOOK_SENSITIVITY, -0.3, 0.9);
+          else targetPitch.current = clamp(targetPitch.current - my * LOOK_SENSITIVITY, -0.12, 0.62);
+          st2.setLastLookAt(performance.now());
+        }
         return;
       }
       const d = drag.current;
       if (!d || d.id !== e.pointerId) return;
-      if (d.touch) d.y = e.clientY;
+      const dy = e.clientY - d.y;
+      d.y = e.clientY;
       const dx = e.clientX - d.x;
       if (Math.abs(dx) > 1) {
         const turn = -dx * LOOK_SENSITIVITY;
@@ -156,6 +168,12 @@ export function HybridRig() {
         lastTurn.current = performance.now();
         lastMove.current = performance.now();
         d.x = e.clientX;
+      }
+      if (!d.touch && Math.abs(dy) > 0.5) {
+        const st3 = useGallery.getState();
+        if (st3.inspectedId) pitchOffset.current = clamp(pitchOffset.current - dy * LOOK_SENSITIVITY, -0.3, 0.9);
+        else targetPitch.current = clamp(targetPitch.current - dy * LOOK_SENSITIVITY, -0.12, 0.62);
+        st3.setLastLookAt(performance.now());
       }
     };
     const onUp = () => { lookVel.current = (drag.current?.vx ?? 0) * 0.18; drag.current = null; };
@@ -190,7 +208,9 @@ export function HybridRig() {
       if (s.inspectedId) {
         saved.current.pos.copy(pos.current);
         saved.current.yaw = yaw.current;
+        saved.current.pitch = pitch.current;
         lookOffset.current = 0;
+        pitchOffset.current = 0;
         const artT = ARTWORKS.find((a) => a.id === s.inspectedId);
         if (artT) {
           const inw = new THREE.Vector3(Math.sin(artT.rotationY), 0, Math.cos(artT.rotationY));
@@ -225,10 +245,13 @@ export function HybridRig() {
         else pos.current.copy(dest);
         if (t >= 1) {
           yaw.current = angleTowards(yaw.current, art.rotationY + lookOffset.current, Math.min(1, 10 * dt));
+          pitch.current = angleTowards(pitch.current, clamp(-0.05 + pitchOffset.current, -0.15, 0.65), Math.min(1, 10 * dt));
         } else {
           yaw.current = angleTowards(saved.current.yaw, art.rotationY, e);
+          pitch.current = saved.current.pitch + (-0.05 - saved.current.pitch) * e;
         }
         targetYaw.current = yaw.current;
+        targetPitch.current = pitch.current;
         vel.current.set(0, 0, 0);
         if (t >= 1 && s.phase !== "done") useGallery.getState().setPhase("done");
       }
@@ -238,7 +261,9 @@ export function HybridRig() {
       const t = s.reducedMotion ? 1 : Math.min(1, (now - tr.start) / tr.dur);
       sampleTravel(tr, easeOutCubic(t) * tr.total, pos.current);
       yaw.current = angleTowards(yaw.current, saved.current.yaw, Math.min(1, 10 * dt));
+      pitch.current = angleTowards(pitch.current, saved.current.pitch, Math.min(1, 10 * dt));
       targetYaw.current = yaw.current;
+      targetPitch.current = pitch.current;
       if (t >= 1) { returnTravel.current = null; useGallery.getState().endReturn(); }
     } else if (jump.current) {
       const tr = jump.current;
@@ -256,6 +281,7 @@ export function HybridRig() {
         }
       }
       vel.current.set(0, 0, 0);
+      targetPitch.current = pitch.current;
       if (t >= 1) jump.current = null;
     } else {
       // mouse/keyboard look is smoothed so it feels like the movement keys
@@ -263,7 +289,10 @@ export function HybridRig() {
         targetYaw.current += lookVel.current;
         lookVel.current *= 0.35;
       }
+      if (s.keys.PageUp) targetPitch.current = clamp(targetPitch.current + 1.1 * dt, -0.12, 0.62);
+      if (s.keys.PageDown) targetPitch.current = clamp(targetPitch.current - 1.1 * dt, -0.12, 0.62);
       yaw.current += (targetYaw.current - yaw.current) * Math.min(1, LOOK_SMOOTHING * dt);
+      pitch.current += (targetPitch.current - pitch.current) * Math.min(1, LOOK_SMOOTHING * dt);
       const keys = s.keys;
       forward.set(-Math.sin(yaw.current), 0, -Math.cos(yaw.current));
       right.set(Math.cos(yaw.current), 0, -Math.sin(yaw.current));
@@ -322,7 +351,7 @@ export function HybridRig() {
     }
 
     camera.position.copy(pos.current);
-    camera.rotation.set(0, yaw.current, 0, "YXZ");
+    camera.rotation.set(pitch.current, yaw.current, 0, "YXZ");
 
     if (now - lastUi.current > 120) {
       lastUi.current = now;
@@ -330,6 +359,7 @@ export function HybridRig() {
       useGallery.getState().setVisitorPos([pos.current.x, pos.current.z]);
       persistedPos.copy(pos.current);
       persistedYaw = yaw.current;
+      persistedPitch = pitch.current;
       const zone = zoneAt(pos.current.x);
       if (zone !== s.activeRoomId) useGallery.getState().setRoom(zone);
     }
