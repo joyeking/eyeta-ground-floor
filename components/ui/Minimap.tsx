@@ -1,18 +1,23 @@
 "use client";
-import { ALCOVE_X, NICHE_ANGLES, PARTITIONS, ROTUNDA, ROUTE_POINTS, SPACES } from "@/data/rooms";
+import {
+  ALCOVE_X, CORRIDOR, GARDEN, NICHE_ANGLES, PROMENADE, ROTUNDA, ROUTE_POINTS,
+  SPACES, S_WALLS, promenadeOutline, sWallPoints,
+} from "@/data/rooms";
 import { useGallery } from "@/lib/store";
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
-function arcPath(cx: number, cz: number, r: number, from: number, to: number, step = 9) {
-  const pts: string[] = [];
-  for (let a = from; a <= to; a += step) {
-    const x = cx + r * Math.cos(rad(a));
-    const y = cz + r * Math.sin(rad(a));
-    pts.push((pts.length ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2));
-  }
-  return pts.join(" ");
-}
+const polyPath = (pts: Array<[number, number]>, close = false) =>
+  pts.map(([x, z], i) => (i ? "L" : "M") + x.toFixed(2) + " " + z.toFixed(2)).join(" ") + (close ? " Z" : "");
+const ovalPath = polyPath(promenadeOutline(1.2), true);
+const sWallPaths = S_WALLS.map((w) => polyPath(sWallPoints(w, 0.6)));
 const routePath = ROUTE_POINTS.map(([x, z], i) => (i ? "L" : "M") + x + " " + z).join(" ");
+const neckX0 = PROMENADE.max[0];
+const neckX1 = ROTUNDA.centre[0] - ROTUNDA.radius;
+const corridorW = CORRIDOR.max[0] - CORRIDOR.min[0];
+const corridorD = CORRIDOR.max[1] - CORRIDOR.min[1];
+const gardenW = GARDEN.max[0] - GARDEN.min[0];
+const gardenD = GARDEN.max[1] - GARDEN.min[1];
+const viewW = GARDEN.max[0] + 3.2;
 
 export function Minimap() {
   const activeRoomId = useGallery((s) => s.activeRoomId);
@@ -24,7 +29,7 @@ export function Minimap() {
 
   return (
     <div className="minimap" aria-label="Gallery floor plan">
-      <svg viewBox="-1.5 -0.5 100 21" role="img" aria-label="Floor plan: Grand Entrance Hall, Curved Promenade and Domed Rotunda">
+      <svg viewBox={`-1.5 -0.5 ${viewW} 21`} role="img" aria-label="Floor plan: Grand Entrance Hall, Long Gallery Hall, Oval Promenade and Domed Rotunda">
         {/* Zone shapes */}
         <g className="room-zone" onClick={() => jump("ballroom")} role="button" tabIndex={0} aria-label="Go to Grand Entrance Hall"
            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") jump("ballroom"); }}>
@@ -36,36 +41,36 @@ export function Minimap() {
             </g>
           ))}
         </g>
-        <rect x={30} y={6} width={6} height={8} className="room corridor" onClick={() => jump("promenade")} />
-        <g className="room-zone" onClick={() => jump("promenade")} role="button" tabIndex={0} aria-label="Go to Curved Promenade"
+        <rect x={CORRIDOR.min[0]} y={CORRIDOR.min[1]} width={corridorW} height={corridorD} className="room corridor" onClick={() => jump("promenade")} />
+        <g className="room-zone" onClick={() => jump("promenade")} role="button" tabIndex={0} aria-label="Go to Oval Promenade"
            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") jump("promenade"); }}>
-          <rect x={36} y={1} width={30} height={18} rx={4} className={activeRoomId === "promenade" ? "room active" : "room"} />
-          {PARTITIONS.map((p) => (
-            <path key={p.id} d={arcPath(p.centre[0], p.centre[1], p.radius, p.from, p.to)} className="partition" fill="none" />
+          <path d={ovalPath} className={activeRoomId === "promenade" ? "room active" : "room"} />
+          {sWallPaths.map((d, i) => (
+            <path key={i} d={d} className="s-wall" fill="none" />
           ))}
         </g>
-        <rect x={66} y={8} width={6} height={4} className="room corridor" onClick={() => jump("rotunda")} />
+        <rect x={neckX0} y={8} width={neckX1 - neckX0} height={4} className="room corridor" onClick={() => jump("rotunda")} />
         <g className="room-zone" onClick={() => jump("rotunda")} role="button" tabIndex={0} aria-label="Go to Domed Rotunda"
            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") jump("rotunda"); }}>
           <circle cx={ROTUNDA.centre[0]} cy={ROTUNDA.centre[1]} r={ROTUNDA.radius} className={activeRoomId === "rotunda" ? "room active" : "room"} />
           {NICHE_ANGLES.map((a) => (
-            <circle key={a} cx={ROTUNDA.centre[0] + 8.4 * Math.cos(rad(a))} cy={ROTUNDA.centre[1] + 8.4 * Math.sin(rad(a))} r={0.55} className="niche-dot" />
+            <circle key={a} cx={Number((ROTUNDA.centre[0] + 8.4 * Math.cos(rad(a))).toFixed(3))} cy={Number((ROTUNDA.centre[1] + 8.4 * Math.sin(rad(a))).toFixed(3))} r={0.55} className="niche-dot" />
           ))}
           <circle cx={ROTUNDA.centre[0]} cy={ROTUNDA.centre[1]} r={2.4} className="plinth" />
         </g>
-        <rect x={89} y={5} width={8} height={10} className="room garden" rx={1} />
+        <rect x={GARDEN.min[0]} y={GARDEN.min[1]} width={gardenW} height={gardenD} className="room garden" rx={1} />
         {/* Doorway gaps */}
-        <line x1={0} y1={8.2} x2={0} y2={11.8} className="doorway" />
-        <line x1={30} y1={8.2} x2={30} y2={11.8} className="doorway" />
-        <line x1={36} y1={8} x2={36} y2={12} className="doorway" />
-        <line x1={66} y1={8} x2={66} y2={12} className="doorway" />
-        <line x1={89} y1={8} x2={89} y2={12} className="doorway" />
+        <line x1={0} y1={8} x2={0} y2={12} className="doorway" />
+        <line x1={30} y1={8} x2={30} y2={12} className="doorway" />
+        <line x1={PROMENADE.min[0]} y1={8} x2={PROMENADE.min[0]} y2={12} className="doorway" />
+        <line x1={PROMENADE.max[0]} y1={8} x2={PROMENADE.max[0]} y2={12} className="doorway" />
+        <line x1={GARDEN.min[0]} y1={8} x2={GARDEN.min[0]} y2={12} className="doorway" />
         {/* Guided route + visitor */}
         <path d={routePath} className="route-line" fill="none" />
         <circle cx={vx} cy={vz} r={0.85} className="visitor" />
         <text x={15} y={9} className="minimap-text" textAnchor="middle">BALLROOM</text>
-        <text x={51} y={9} className="minimap-text" textAnchor="middle">PROMENADE</text>
-        <text x={80} y={9} className="minimap-text" textAnchor="middle">ROTUNDA</text>
+        <text x={PROMENADE.centre[0]} y={10.1} className="minimap-text" textAnchor="middle">PROMENADE</text>
+        <text x={ROTUNDA.centre[0]} y={9} className="minimap-text" textAnchor="middle">ROTUNDA</text>
       </svg>
       <span className="minimap-label">FLOOR PLAN</span>
     </div>

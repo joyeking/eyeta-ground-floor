@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ARTWORKS, EDITORIAL, SPACES } from "@/data/rooms";
 import { useGallery } from "@/lib/store";
 import { progressNearPoint } from "@/lib/route";
+import { PlanGlyph } from "./PlanGlyph";
 
 const SAVE_KEY = "eyeta-saved-visit";
 const WORKS = ARTWORKS;
@@ -133,23 +134,7 @@ export function IndexHero({ embedded = false }: { embedded?: boolean }) {
       <div className="landing-row">
         {/* Gallery route (left card) */}
         <div className="glass-card landing-route">
-          <svg viewBox="0 0 100 24" role="img" aria-label="Floor plan: Grand Entrance Hall, Curved Promenade and Domed Rotunda" className="landing-route-svg">
-            <rect x={1} y={7} width={27} height={11} rx={1} className="lr-zone" />
-            <rect x={28} y={9.5} width={6} height={6} className="lr-zone" />
-            <rect x={34} y={3} width={27} height={18} rx={4} className="lr-zone" />
-            <rect x={61} y={10} width={5} height={4} className="lr-zone" />
-            <circle cx={76} cy={12} r={8.5} className="lr-zone" />
-            <circle cx={76} cy={12} r={2.2} className="lr-plinth" />
-            <rect x={89} y={7} width={10} height={10} rx={1} className="lr-zone" />
-            <path d="M4 12 L33 12 L40 10 L50 12 L60 12 L68 12 L74 15 L80 17 L86 12 L96 12" className="lr-path" fill="none" />
-            <circle cx={4} cy={12} r={1} className="lr-dot" />
-            <circle cx={50} cy={12} r={1} className="lr-dot" />
-            <circle cx={76} cy={12} r={1} className="lr-dot" />
-                      <text x={14} y={9.8} className="minimap-text" textAnchor="middle">BALLROOM</text>
-            <text x={47} y={9.8} className="minimap-text" textAnchor="middle">PROMENADE</text>
-            <text x={76} y={9.8} className="minimap-text" textAnchor="middle">ROTUNDA</text>
-            <text x={94} y={9.8} className="minimap-text" textAnchor="middle">GARDEN</text>
-            </svg>
+          <PlanGlyph className="landing-route-svg" label="Floor plan: Grand Entrance Hall, Long Gallery Hall, Oval Promenade and Domed Rotunda" />
           <p className="landing-route-title">Gallery Route</p>
           <div className="landing-route-list" role="group" aria-label="Enter a room">
             {SPACES.map((r, i) => (
@@ -260,23 +245,7 @@ export function IndexHero({ embedded = false }: { embedded?: boolean }) {
             <button type="button" className="detail-close" autoFocus aria-label="Close map" onClick={() => setMapOpen(false)}>×</button>
             <p className="eyebrow">FIND US</p>
             <h2 className="map-title">Location &amp; Gallery Map</h2>
-            <svg viewBox="0 0 100 24" role="img" aria-label="End to end floor plan: Grand Entrance Hall, Curved Promenade, Domed Rotunda and Sculpture Garden" className="map-svg">
-              <rect x={1} y={7} width={27} height={11} rx={1} className="lr-zone" />
-              <rect x={28} y={9.5} width={6} height={6} className="lr-zone" />
-              <rect x={34} y={3} width={27} height={18} rx={4} className="lr-zone" />
-              <rect x={61} y={10} width={5} height={4} className="lr-zone" />
-              <circle cx={76} cy={12} r={8.5} className="lr-zone" />
-              <circle cx={76} cy={12} r={2.2} className="lr-plinth" />
-              <rect x={89} y={7} width={10} height={10} rx={1} className="lr-zone" />
-              <path d="M4 12 L33 12 L40 10 L50 12 L60 12 L68 12 L74 15 L80 17 L86 12 L96 12" className="lr-path" fill="none" />
-              <circle cx={4} cy={12} r={1} className="lr-dot" />
-              <circle cx={50} cy={12} r={1} className="lr-dot" />
-              <circle cx={76} cy={12} r={1} className="lr-dot" />
-              <text x={14} y={9.6} className="minimap-text" textAnchor="middle">BALLROOM</text>
-              <text x={47} y={9.6} className="minimap-text" textAnchor="middle">PROMENADE</text>
-              <text x={76} y={9.6} className="minimap-text" textAnchor="middle">ROTUNDA</text>
-              <text x={94} y={9.6} className="minimap-text" textAnchor="middle">GARDEN</text>
-            </svg>
+            <PlanGlyph className="map-svg" label="End to end floor plan: Grand Entrance Hall, Long Gallery Hall, Oval Promenade, Domed Rotunda and Sculpture Garden" />
             <div className="landing-route-list map-zones" role="group" aria-label="Enter a room">
               {SPACES.map((r, i) => (
                 <button key={r.id} type="button" onClick={() => { setMapOpen(false); enter(r.id); }}>

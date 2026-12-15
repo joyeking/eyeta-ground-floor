@@ -312,3 +312,221 @@ export function makeOakTexture() {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
+
+/** Near-black polished marble slabs with pale veins and fine joints (hall + promenade floors). */
+export function makeDarkMarbleTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  let seed = 23;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  ctx.fillStyle = "#13171c";
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 80; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 24 + rnd() * 120;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rnd() > 0.5 ? "rgba(64,80,98,0.11)" : "rgba(4,6,8,0.16)");
+    g.addColorStop(1, "rgba(19,23,28,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = 0; i < 16; i++) {
+    ctx.strokeStyle = `rgba(150,170,190,${0.05 + rnd() * 0.08})`;
+    ctx.lineWidth = 0.6 + rnd() * 1.1;
+    ctx.beginPath();
+    let x = rnd() * 512, y = rnd() * 512;
+    ctx.moveTo(x, y);
+    for (let k = 0; k < 5; k++) {
+      const nx = x + (rnd() - 0.35) * 96, ny = y + (rnd() - 0.35) * 96;
+      ctx.quadraticCurveTo(x + (rnd() - 0.5) * 44, y + (rnd() - 0.5) * 44, nx, ny);
+      x = nx; y = ny;
+    }
+    ctx.stroke();
+  }
+  // 2 x 2 large slabs per tile.
+  for (const p of [0, 256, 512]) {
+    ctx.strokeStyle = "rgba(0,0,0,0.6)";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+    ctx.strokeStyle = "rgba(126,144,162,0.10)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(p + 3, 0); ctx.lineTo(p + 3, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p + 3); ctx.lineTo(512, p + 3); ctx.stroke();
+  }
+  const tex = toTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/** Pale warm stone slabs for the grand hall floor (large format, fine joints, soft veining). */
+export function makeStoneSlabTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  let seed = 41;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  ctx.fillStyle = "#cdc5b3";
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 90; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 26 + rnd() * 110;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rnd() > 0.5 ? "rgba(222,215,200,0.16)" : "rgba(170,160,140,0.13)");
+    g.addColorStop(1, "rgba(205,197,179,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = 0; i < 10; i++) {
+    ctx.strokeStyle = `rgba(140,130,112,${0.06 + rnd() * 0.06})`;
+    ctx.lineWidth = 0.8 + rnd() * 1.1;
+    ctx.beginPath();
+    let x = rnd() * 512, y = rnd() * 512;
+    ctx.moveTo(x, y);
+    for (let k = 0; k < 5; k++) {
+      const nx = x + (rnd() - 0.4) * 110, ny = y + (rnd() - 0.5) * 80;
+      ctx.quadraticCurveTo(x + (rnd() - 0.5) * 50, y + (rnd() - 0.5) * 50, nx, ny);
+      x = nx; y = ny;
+    }
+    ctx.stroke();
+  }
+  for (const p of [0, 256, 512]) {
+    ctx.strokeStyle = "rgba(120,112,96,0.34)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+  }
+  const tex = toTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/** Warm cream limestone for the gallery hall walls (subtle mottling + faint ashlar courses). */
+export function makeLimestoneTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  let seed = 59;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  ctx.fillStyle = "#d6cbb7";
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 100; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 20 + rnd() * 110;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rnd() > 0.5 ? "rgba(228,220,204,0.16)" : "rgba(176,164,144,0.12)");
+    g.addColorStop(1, "rgba(214,203,183,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = 0; i < 1800; i++) {
+    ctx.fillStyle = rnd() > 0.5 ? "rgba(255,250,238,0.10)" : "rgba(140,128,108,0.07)";
+    ctx.fillRect(rnd() * 512, rnd() * 512, 1.6, 1.6);
+  }
+  ctx.strokeStyle = "rgba(150,138,118,0.16)";
+  ctx.lineWidth = 1.2;
+  for (let row = 1; row < 4; row++) {
+    const y = row * 128;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+    const off = row % 2 ? 128 : 0;
+    for (let x = off; x <= 512; x += 256) {
+      ctx.beginPath(); ctx.moveTo(x, y - 128); ctx.lineTo(x, y); ctx.stroke();
+    }
+  }
+  const tex = toTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/** Dark walnut herringbone parquet for the ballroom floor — clearly different from pale stone columns. */
+export function makeHerringboneParquetTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1024;
+  const ctx = canvas.getContext("2d")!;
+  let seed = 71;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  ctx.fillStyle = "#3a2f24";
+  ctx.fillRect(0, 0, 1024, 1024);
+  const plankW = 48;
+  const plankH = 12;
+  const colors = ["#4a3b2d", "#423428", "#3d3025", "#4d3e30", "#382d23"];
+  for (let y = -plankH * 2; y < 1024 + plankH * 2; y += plankH) {
+    for (let x = -plankW * 2; x < 1024 + plankW * 2; x += plankW) {
+      const row = Math.round(y / plankH);
+      const col = Math.round(x / plankW);
+      const even = (row + col) % 2 === 0;
+      ctx.save();
+      ctx.translate(x + plankW / 2, y + plankH / 2);
+      ctx.rotate(even ? -Math.PI / 4 : Math.PI / 4);
+      ctx.fillStyle = colors[Math.floor(rnd() * colors.length)];
+      ctx.fillRect(-plankW / 2, -plankH / 2, plankW - 1, plankH - 1);
+      ctx.strokeStyle = "rgba(30,23,17,0.55)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-plankW / 2, -plankH / 2, plankW - 1, plankH - 1);
+      // subtle grain
+      ctx.strokeStyle = "rgba(90,72,54,0.18)";
+      for (let g = 0; g < 3; g++) {
+        const gy = -plankH / 2 + 2 + rnd() * (plankH - 4);
+        ctx.beginPath();
+        ctx.moveTo(-plankW / 2 + 2, gy);
+        ctx.quadraticCurveTo(0, gy + (rnd() - 0.5) * 2, plankW / 2 - 2, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  const tex = toTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/** Dark polished hall floor with a cream-stone inlaid border and central runner. */
+export function makeHallInlaidMarbleTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1024;
+  const ctx = canvas.getContext("2d")!;
+  let seed = 83;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  ctx.fillStyle = "#14181d";
+  ctx.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 110; i++) {
+    const x = rnd() * 1024, y = rnd() * 1024, r = 30 + rnd() * 160;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rnd() > 0.5 ? "rgba(56,72,92,0.11)" : "rgba(4,6,8,0.18)");
+    g.addColorStop(1, "rgba(20,24,29,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = 0; i < 22; i++) {
+    ctx.strokeStyle = `rgba(150,170,190,${0.04 + rnd() * 0.07})`;
+    ctx.lineWidth = 0.6 + rnd() * 1.2;
+    ctx.beginPath();
+    let x = rnd() * 1024, y = rnd() * 1024;
+    ctx.moveTo(x, y);
+    for (let k = 0; k < 6; k++) {
+      const nx = x + (rnd() - 0.35) * 180, ny = y + (rnd() - 0.35) * 180;
+      ctx.quadraticCurveTo(x + (rnd() - 0.5) * 80, y + (rnd() - 0.5) * 80, nx, ny);
+      x = nx; y = ny;
+    }
+    ctx.stroke();
+  }
+  // cream inlaid runner along Z (vertical in texture), plus border strips
+  ctx.fillStyle = "rgba(205,192,168,0.55)";
+  ctx.fillRect(420, 0, 184, 1024);
+  ctx.strokeStyle = "rgba(205,192,168,0.85)";
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(40, 0); ctx.lineTo(40, 1024); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(984, 0); ctx.lineTo(984, 1024); ctx.stroke();
+  ctx.strokeStyle = "rgba(205,192,168,0.45)";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(70, 0); ctx.lineTo(70, 1024); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(954, 0); ctx.lineTo(954, 1024); ctx.stroke();
+  // slab joints
+  for (const p of [0, 256, 512, 768, 1024]) {
+    ctx.strokeStyle = "rgba(0,0,0,0.55)";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 1024); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(1024, p); ctx.stroke();
+  }
+  const tex = toTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}

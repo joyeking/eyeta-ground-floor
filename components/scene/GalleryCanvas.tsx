@@ -1,12 +1,27 @@
 "use client";
 import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
-import { SPACES, ARTWORKS } from "@/data/rooms";
+import { ARTWORKS, SPACES, atmosphereAt } from "@/data/rooms";
 import { useGallery } from "@/lib/store";
 import { FloorPlan } from "./FloorPlan";
 import { Artwork } from "./Artwork";
 import { LightPool } from "./LightPool";
 import { HybridRig } from "./HybridRig";
+
+/** Lighting + background + fog follow the zone the visitor is standing in. */
+function RoomAtmosphere() {
+  const x = useGallery((s) => s.visitorPos[0]);
+  const atmo = atmosphereAt(x);
+  return (
+    <>
+      <color attach="background" args={[atmo.bg]} />
+      <fog attach="fog" args={[atmo.bg, atmo.fog[0], atmo.fog[1]]} />
+      <ambientLight intensity={atmo.ambient} color={atmo.ambientColor} />
+      <hemisphereLight args={[atmo.sky, atmo.ground, atmo.hemi]} />
+      <directionalLight position={atmo.dirPos} intensity={atmo.dir} color={atmo.dirColor} />
+    </>
+  );
+}
 
 export function GalleryCanvas() {
   const activeRoomId = useGallery((s) => s.activeRoomId);
@@ -24,11 +39,7 @@ export function GalleryCanvas() {
         if (performance.now() - s.lastLookAt > 300) s.closeInspect();
       }}
     >
-      <color attach="background" args={[room.palette.bg]} />
-      <fog attach="fog" args={[room.palette.bg, 24, 85]} />
-      <ambientLight intensity={1.7} color="#ffeedc" />
-      <hemisphereLight args={["#fff6e8", "#cfc8ba", 0.85]} />
-      <directionalLight position={[10, 18, 6]} intensity={0.55} color="#ffeeda" />
+      <RoomAtmosphere />
       <Suspense fallback={null}>
         <FloorPlan />
         {ARTWORKS.map((art) => (

@@ -33,6 +33,10 @@ export function LightPool({ art, color }: { art: Artwork; color: string }) {
   const count = art.size[0] > 1.75 ? 2 : 1;
   const offsets = count === 1 ? [0] : [-art.size[0] * 0.28, art.size[0] * 0.28];
   const trackY = top + 0.5;
+  // In the dark midnight-blue promenade the spotlights read strongly: add a soft wall wash behind each frame.
+  const dark = art.roomId === "promenade";
+  const museum = art.roomId === "ballroom";
+  const back = art.bay === "partition" ? 0.04 : 0.075;
 
   return (
     <group>
@@ -98,21 +102,48 @@ export function LightPool({ art, color }: { art: Artwork; color: string }) {
           map={glow}
           color={color}
           transparent
-          opacity={0.1}
+          opacity={dark ? 0.2 : museum ? 0.32 : 0.1}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
         />
       </mesh>
 
-      {/* Faint warm reflection on the micro-cement floor. */}
+      {/* Dark-room / museum spotlight pool on the wall behind the work. */}
+      {(dark || museum) && (
+        <mesh
+          position={[x - inward.x * back, 0.2, z - inward.z * back]}
+          rotation={[0, art.rotationY, 0]}
+        >
+          <planeGeometry args={[art.size[0] + (museum ? 2.2 : 2.7), art.size[1] + (museum ? 2.4 : 2.9)]} />
+          <meshBasicMaterial
+            map={glow}
+            color={museum ? "#FFF4E3" : "#FFD7A2"}
+            transparent
+            opacity={museum ? 0.22 : 0.3}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+      )}
+
+      {/* Museum ceiling spot beam for ballroom works. */}
+      {museum && (
+        <mesh position={[x, top + 1.6, z]} rotation={[0, art.rotationY, 0]}>
+          <coneGeometry args={[0.85, 3.2, 24, 1, true]} />
+          <meshBasicMaterial color="#FFF6EA" transparent opacity={0.04} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+        </mesh>
+      )}
+
+      {/* Faint warm reflection on the polished floor. */}
       <mesh position={[x + inward.x * 1.05, 0.012, z + inward.z * 1.05]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[2.6, 2]} />
         <meshBasicMaterial
           map={glow}
           color="#ffe3bb"
           transparent
-          opacity={0.09}
+          opacity={dark ? 0.17 : museum ? 0.12 : 0.09}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}

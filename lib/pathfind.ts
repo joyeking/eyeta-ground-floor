@@ -1,3 +1,4 @@
+import { PLAN_BOUNDS } from "@/data/rooms";
 import { CIRCLE_COLLIDERS, COLLISION_SEGMENTS } from "./geometry";
 
 /**
@@ -8,8 +9,8 @@ import { CIRCLE_COLLIDERS, COLLISION_SEGMENTS } from "./geometry";
  */
 
 const CELL = 0.8;
-const NX = Math.ceil(98 / CELL);
-const NZ = Math.ceil(20.4 / CELL);
+const NX = Math.ceil((PLAN_BOUNDS.maxX + 3.2) / CELL);
+const NZ = Math.ceil((PLAN_BOUNDS.maxZ - PLAN_BOUNDS.minZ + 3.4) / CELL);
 const cellCentre = (i: number, j: number): [number, number] => [(i + 0.5) * CELL, (j + 0.5) * CELL];
 
 function distToSeg(px: number, pz: number, s: (typeof COLLISION_SEGMENTS)[number]) {

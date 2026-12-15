@@ -2,22 +2,24 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { ARTWORKS } from "@/data/rooms";
+import { ARTWORKS, PLAN_BOUNDS, ROUTE_POINTS } from "@/data/rooms";
 import { EYE_HEIGHT, clamp, easeOutCubic } from "@/lib/camera";
 import { CIRCLE_COLLIDERS, COLLISION_SEGMENTS, zoneAt } from "@/lib/geometry";
 import { findPath } from "@/lib/pathfind";
 import { progressNearPoint, routeLength } from "@/lib/route";
 import { useGallery } from "@/lib/store";
 
-const ACCEL = 20;
-const DAMPING = 7;
-const MAX_SPEED = 3.2;
+const ACCEL = 22;
+const DAMPING = 7.5;
+const MAX_SPEED = 3.6;
 const RADIUS = 0.32;
 const LOOK_SENSITIVITY = 0.0034;
 const LOOK_SMOOTHING = 13;
 const VIEW_DISTANCE = 3.4;
 const CLOSE_DISTANCE = 2.1;
-const GUIDE_RANGE = 7;
+const GUIDE_RANGE = 8.5;
+const SCROLL_IMPULSE = 0.085;
+const SCROLL_MAX_DELTA = 260;
 
 type Stop = { id: string; progress: number; view: THREE.Vector3; art: THREE.Vector3 };
 const STOPS: Stop[] = ARTWORKS.map((art) => {
@@ -30,7 +32,12 @@ const STOPS: Stop[] = ARTWORKS.map((art) => {
   };
 }).sort((a, b) => a.progress - b.progress);
 
-const bounds = { minX: 0.4, maxX: 96.6, minZ: 0.4, maxZ: 19.6 };
+const bounds = {
+  minX: PLAN_BOUNDS.minX + 0.4,
+  maxX: PLAN_BOUNDS.maxX - 0.4,
+  minZ: PLAN_BOUNDS.minZ - 0.6,
+  maxZ: PLAN_BOUNDS.maxZ + 0.6,
+};
 // Pose survives JOURNEY<->INDEX remounts so visitors keep their place.
 const persistedPos = new THREE.Vector3(2, EYE_HEIGHT, 10); // mutated via .copy()
 let persistedYaw = -Math.PI / 2;
@@ -56,6 +63,19 @@ function sampleTravel(tr: Travel, dist: number, out: THREE.Vector3) {
 const forward = new THREE.Vector3();
 const right = new THREE.Vector3();
 const wish = new THREE.Vector3();
+
+const routePts = ROUTE_POINTS.map(([x, z]) => new THREE.Vector3(x, EYE_HEIGHT, z));
+function nearestRouteTarget(pos: THREE.Vector3, ahead = 3) {
+  let best = Infinity;
+  let idx = 0;
+  for (let i = 0; i < routePts.length; i++) {
+    const d = pos.distanceToSquared(routePts[i]);
+    if (d < best) { best = d; idx = i; }
+  }
+  // Look a few points ahead so guidance pulls through curves and openings.
+  const targetIdx = Math.min(routePts.length - 1, idx + ahead);
+  return routePts[targetIdx];
+}
 
 function resolveCollision(pos: THREE.Vector3) {
   for (let iter = 0; iter < 2; iter++) {
@@ -165,7 +185,7 @@ export function HybridRig() {
       forward.set(-Math.sin(yaw.current), 0, -Math.cos(yaw.current));
       // inverted: scrolling down steps backward, scrolling up steps forward
       lastMove.current = performance.now();
-      vel.current.addScaledVector(forward, -clamp(e.deltaY + e.deltaX, -120, 120) * 0.025);
+      vel.current.addScaledVector(forward, -clamp(e.deltaY + e.deltaX, -SCROLL_MAX_DELTA, SCROLL_MAX_DELTA) * SCROLL_IMPULSE);
     };
     el.addEventListener("pointerdown", onDown);
     window.addEventListener("pointermove", onMove);
@@ -289,8 +309,8 @@ export function HybridRig() {
         lastMove.current = now;
       }
 
-            // Guidance is a nudge only — it never pulls the camera back to a stop.
-      // It stays off while the user is moving and for a while afterwards.
+      // Guidance is a nudge only. It NEVER rotates the camera — looking is
+      // entirely under the visitor's control (drag / pointer lock / arrows).
       let nearest: Stop | null = null;
       let best = Infinity;
       for (const stop of STOPS) {
@@ -298,20 +318,35 @@ export function HybridRig() {
         if (d < best) { best = d; nearest = stop; }
       }
       const idle = now - lastMove.current > 1800;
-      if (nearest && idle && !userMoving && !s.reducedMotion) {
+      const lookedRecently = now - lastTurn.current < 2400;
+
+      // Route centring: only while the visitor is actually moving, and only
+      // when they are already heading broadly along the route. Turning around
+      // or walking backward disables it completely.
+      if (!s.reducedMotion && !s.inspectedId && !s.returning && (userMoving || now - lastMove.current < 400) && !lookedRecently) {
+        const routeTarget = nearestRouteTarget(pos.current, 3);
+        const dx = routeTarget.x - pos.current.x;
+        const dz = routeTarget.z - pos.current.z;
+        const dist2 = dx * dx + dz * dz;
+        if (dist2 > 0.25) {
+          const d = Math.sqrt(dist2);
+          const nx = dx / d;
+          const nz = dz / d;
+          const heading = -Math.sin(yaw.current) * nx - Math.cos(yaw.current) * nz;
+          if (heading > 0.4) {
+            vel.current.x += nx * 0.9 * dt;
+            vel.current.z += nz * 0.9 * dt;
+          }
+        }
+      }
+
+      // Idle art drift: tiny position nudge toward the nearest work, never a
+      // camera turn, and suppressed right after the visitor looks around.
+      if (nearest && idle && !userMoving && !s.reducedMotion && !lookedRecently) {
         const distance = Math.sqrt(best);
-        if (distance > VIEW_DISTANCE + 1.5 && distance < GUIDE_RANGE) {
+        if (distance > VIEW_DISTANCE + 1.0 && distance < GUIDE_RANGE) {
           wish.set(nearest.art.x - pos.current.x, 0, nearest.art.z - pos.current.z);
           if (wish.lengthSq() > 0) vel.current.addScaledVector(wish.normalize(), 0.35 * dt);
-          const desired = Math.atan2(-(nearest.art.x - pos.current.x), -(nearest.art.z - pos.current.z));
-          targetYaw.current = angleTowards(targetYaw.current, desired, Math.min(1, dt * 0.5));
-        } else if (distance >= GUIDE_RANGE) {
-          const idx = STOPS.indexOf(nearest);
-          const next = STOPS[Math.min(STOPS.length - 1, idx + 1)];
-          if (next) {
-            wish.set(next.art.x - pos.current.x, 0, next.art.z - pos.current.z);
-            if (wish.lengthSq() > 0) vel.current.addScaledVector(wish.normalize(), 0.3 * dt);
-          }
         }
       }
       vel.current.multiplyScalar(Math.exp(-DAMPING * dt));
