@@ -280,20 +280,28 @@ export function FloorPlan() {
       {/* Entrance steps outside the west portal. */}
       <mesh position={[-0.8, 0.02, 10]} material={mats.floorCorridor}><boxGeometry args={[1.6, 0.08, 5]} /></mesh>
 
-      {/* Pilasters between bays + entablature band. */}
+      {/* Pilasters between bays + entablature band. Shafts and capitals are pushed
+          well proud of the wall face and the band sits directly on the capitals,
+          recessed slightly behind their fronts — a clean stepped entablature. */}
       {[0.45, 6, 12, 18, 24, 29.55].map((x) => (
         <group key={x}>
-          {[3.18, 16.82].map((z) => (
-            <group key={z}>
-              <mesh position={[x, H / 2, z]} material={mats.trim}><boxGeometry args={[0.75, H, 0.36]} /></mesh>
-              <mesh position={[x, 6.95, z]} material={mats.trim}><boxGeometry args={[0.95, 0.32, 0.46]} /></mesh>
-            </group>
-          ))}
+          {[3.36, 16.64].map((z) => {
+            const dir = z < 10 ? 1 : -1;
+            return (
+              <group key={z}>
+                <mesh position={[x, H / 2, z]} material={mats.trim}><boxGeometry args={[0.8, H, 0.6]} /></mesh>
+                <mesh position={[x, 6.94, z + dir * 0.02]} material={mats.trim}><boxGeometry args={[1.0, 0.34, 0.74]} /></mesh>
+              </group>
+            );
+          })}
         </group>
       ))}
-      {[3.06, 16.94].map((z) => (
-        <mesh key={z} position={[15, 5.55, z]} material={mats.trim}><boxGeometry args={[30, 0.35, 0.1]} /></mesh>
-      ))}
+      {[3.36, 16.64].map((z) => {
+        const dir = z < 10 ? 1 : -1;
+        return (
+          <mesh key={z} position={[15, 7.28, z - dir * 0.1]} material={mats.trim}><boxGeometry args={[30, 0.34, 0.4]} /></mesh>
+        );
+      })}
 
       {/* Arched alcoves: arch band on the face, soffit closing the recess at 4.9 m. */}
       {ALCOVE_X.map((x) => (
@@ -346,8 +354,8 @@ export function FloorPlan() {
           <boxGeometry args={[0.09, 0.09, 13.5]} />
         </mesh>
       ))}
-      <mesh position={[15, 6.9, 3.08]} material={coveWash}><planeGeometry args={[29, 1.1]} /></mesh>
-      <mesh position={[15, 6.9, 16.92]} rotation={[0, Math.PI, 0]} material={coveWash}><planeGeometry args={[29, 1.1]} /></mesh>
+      <mesh position={[15, 6.9, 3.17]} material={coveWash}><planeGeometry args={[29, 1.1]} /></mesh>
+      <mesh position={[15, 6.9, 16.83]} rotation={[0, Math.PI, 0]} material={coveWash}><planeGeometry args={[29, 1.1]} /></mesh>
 
       {/* ============ 2. TRANSITION CORRIDOR ============ */}
       <FloorRect cx={33} cz={10} w={6} d={8} mat={mats.floorCorridor} />
@@ -413,8 +421,8 @@ export function FloorPlan() {
           <boxGeometry args={[26, 0.07, 0.07]} />
         </mesh>
       ))}
-      <mesh position={[51, 3.35, 1.14]} material={coveWash}><planeGeometry args={[26, 0.9]} /></mesh>
-      <mesh position={[51, 3.35, 18.86]} rotation={[0, Math.PI, 0]} material={coveWash}><planeGeometry args={[26, 0.9]} /></mesh>
+      <mesh position={[51, 3.35, 1.2]} material={coveWash}><planeGeometry args={[26, 0.9]} /></mesh>
+      <mesh position={[51, 3.35, 18.8]} rotation={[0, Math.PI, 0]} material={coveWash}><planeGeometry args={[26, 0.9]} /></mesh>
 
       {/* Bench-style display ledges along the long walls. */}
       {[1.4, 18.6].map((z) => (

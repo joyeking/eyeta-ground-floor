@@ -25,6 +25,7 @@ export function GalleryExperience() {
     return () => mq.removeEventListener("change", update);
   }, []);
   const mode = useGallery((s) => s.mode);
+  const landingOpen = useGallery((s) => s.landingOpen);
 
   useEffect(() => {
     try {
@@ -48,6 +49,7 @@ export function GalleryExperience() {
     const art = ARTWORKS.find((a) => a.id === id);
     if (!art) return;
     const s = useGallery.getState();
+    s.setLandingOpen(false);
     s.setMode("journey");
     s.inspect(art.id, progressNearPoint(art.position[0], art.position[2]), [art.position[0], art.position[1], art.position[2]]);
     s.setDetailOpen(true);
@@ -56,6 +58,7 @@ export function GalleryExperience() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = useGallery.getState();
+      if (s.landingOpen && MOVEMENT_KEYS.has(e.code)) return;
       if (s.mode === "journey") {
         if (MOVEMENT_KEYS.has(e.code)) {
           e.preventDefault();

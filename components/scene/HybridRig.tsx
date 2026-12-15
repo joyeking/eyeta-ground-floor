@@ -32,7 +32,7 @@ const STOPS: Stop[] = ARTWORKS.map((art) => {
 
 const bounds = { minX: 0.4, maxX: 96.6, minZ: 0.4, maxZ: 19.6 };
 // Pose survives JOURNEY<->INDEX remounts so visitors keep their place.
-let persistedPos = new THREE.Vector3(2, EYE_HEIGHT, 10);
+const persistedPos = new THREE.Vector3(2, EYE_HEIGHT, 10); // mutated via .copy()
 let persistedYaw = -Math.PI / 2;
 
 type Travel = { pts: THREE.Vector3[]; cum: number[]; total: number; start: number; dur: number };

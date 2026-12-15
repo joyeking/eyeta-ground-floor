@@ -1,11 +1,15 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useGallery } from "@/lib/store";
 import { SITE } from "@/data/copy";
 
 export function Header() {
   const menuOpen = useGallery((s) => s.menuOpen);
   const setMenuOpen = useGallery((s) => s.setMenuOpen);
+  const mode = useGallery((s) => s.mode);
+  const pathname = usePathname();
+  if (pathname === "/" && mode === "index") return null;
   return (
     <header className="site-header">
       <button

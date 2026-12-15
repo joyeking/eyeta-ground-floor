@@ -1,7 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
 import { SPACES } from "@/data/rooms";
-import { HINTS } from "@/data/copy";
 import { useGallery } from "@/lib/store";
 
 export function RoomCaption() {
@@ -10,14 +8,6 @@ export function RoomCaption() {
   const detailOpen = useGallery((s) => s.detailOpen);
   const requestJump = useGallery((s) => s.requestJump);
   const setMode = useGallery((s) => s.setMode);
-  const [touch, setTouch] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(hover: none)");
-    const update = () => setTouch(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
 
   const room = SPACES.find((r) => r.id === activeRoomId) ?? SPACES[0];
   const roomIndex = SPACES.findIndex((r) => r.id === room.id);
@@ -27,9 +17,7 @@ export function RoomCaption() {
   };
   const hints = detailOpen
     ? ["CLICK A WORK TO SEE ITS DETAILS", "ESC OR CLICK AWAY TO STEP BACK"]
-    : inspectedId
-      ? ["CLICK THE ARTWORK AGAIN FOR DETAILS", "ESC OR CLICK AWAY TO STEP BACK"]
-      : touch ? HINTS.walkTouch : HINTS.walk;
+    : ["CLICK THE ARTWORK AGAIN FOR DETAILS", "ESC OR CLICK AWAY TO STEP BACK"];
 
   return (
     <div className="room-caption">
@@ -43,9 +31,11 @@ export function RoomCaption() {
           <button type="button" aria-label="Previous room" onClick={() => goRoom(-1)}>←</button>
           <button type="button" aria-label="Next room" onClick={() => goRoom(1)}>→</button>
         </div>
-        <p className="walk-hint" aria-live="polite">
-          {hints.map((h) => <span key={h}>{h}</span>)}
-        </p>
+        {(inspectedId || detailOpen) && (
+          <p className="walk-hint" aria-live="polite">
+            {hints.map((h) => <span key={h}>{h}</span>)}
+          </p>
+        )}
       </div>
     </div>
   );

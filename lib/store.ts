@@ -20,6 +20,8 @@ type GalleryState = {
   visitorPos: [number, number];
   lastLookAt: number;
   menuOpen: boolean;
+  landingOpen: boolean;
+  setLandingOpen: (v: boolean) => void;
   inspectFrom: number;
   inspectTo: number;
   inspectStart: number;
@@ -72,6 +74,8 @@ export const useGallery = create<GalleryState>((set, get) => ({
   visitorPos: [2, 10] as [number, number],
   lastLookAt: 0,
   menuOpen: false,
+  landingOpen: false,
+  setLandingOpen: (v) => set({ landingOpen: v }),
   inspectFrom: 0,
   inspectTo: 0,
   inspectStart: 0,
