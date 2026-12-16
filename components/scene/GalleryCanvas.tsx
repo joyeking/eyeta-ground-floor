@@ -1,27 +1,14 @@
 "use client";
 import { Canvas } from "@react-three/fiber";
+import * as THREE from "three";
 import { Suspense } from "react";
-import { ARTWORKS, SPACES, atmosphereAt } from "@/data/rooms";
+import { ARTWORKS, SPACES } from "@/data/rooms";
 import { useGallery } from "@/lib/store";
 import { FloorPlan } from "./FloorPlan";
 import { Artwork } from "./Artwork";
 import { LightPool } from "./LightPool";
 import { HybridRig } from "./HybridRig";
-
-/** Lighting + background + fog follow the zone the visitor is standing in. */
-function RoomAtmosphere() {
-  const x = useGallery((s) => s.visitorPos[0]);
-  const atmo = atmosphereAt(x);
-  return (
-    <>
-      <color attach="background" args={[atmo.bg]} />
-      <fog attach="fog" args={[atmo.bg, atmo.fog[0], atmo.fog[1]]} />
-      <ambientLight intensity={atmo.ambient} color={atmo.ambientColor} />
-      <hemisphereLight args={[atmo.sky, atmo.ground, atmo.hemi]} />
-      <directionalLight position={atmo.dirPos} intensity={atmo.dir} color={atmo.dirColor} />
-    </>
-  );
-}
+import { EnvLighting, LightingRig, ShadowSetup, ZoneAmbient } from "./LightingRig";
 
 export function GalleryCanvas() {
   const activeRoomId = useGallery((s) => s.activeRoomId);
@@ -29,17 +16,27 @@ export function GalleryCanvas() {
 
   return (
     <Canvas
-      flat
+      shadows
       dpr={[1, 2]}
       gl={{ antialias: true, powerPreference: "high-performance" }}
-      camera={{ fov: 62, near: 0.1, far: 140, position: [2, 1.65, 10] }}
+      camera={{ fov: 62, near: 0.1, far: 140, position: [2, 2.2, 10] }}
       style={{ background: room.palette.bg, transition: "background 900ms ease" }}
+      onCreated={({ gl }) => {
+        // Filmic tone mapping rolls off the hot spots of real lights naturally;
+        // PCF soft shadows give penumbra edges on floors and walls.
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.0;
+        gl.shadowMap.enabled = true;
+        gl.shadowMap.type = THREE.PCFShadowMap;
+      }}
       onPointerMissed={() => {
         const s = useGallery.getState();
         if (performance.now() - s.lastLookAt > 300) s.closeInspect();
       }}
     >
-      <RoomAtmosphere />
+      <EnvLighting />
+      <ZoneAmbient />
+      <LightingRig />
       <Suspense fallback={null}>
         <FloorPlan />
         {ARTWORKS.map((art) => (
@@ -49,6 +46,7 @@ export function GalleryCanvas() {
           </group>
         ))}
       </Suspense>
+      <ShadowSetup />
       <HybridRig />
     </Canvas>
   );

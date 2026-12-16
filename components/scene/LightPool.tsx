@@ -2,8 +2,11 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import type { Artwork } from "@/data/rooms";
+import { artLightPlacement, artZone } from "@/lib/lighting";
 
-function makeGlow() {
+let glowTex: THREE.Texture | null = null;
+function getGlow() {
+  if (glowTex) return glowTex;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
@@ -13,142 +16,121 @@ function makeGlow() {
   g.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  return tex;
+  glowTex = new THREE.CanvasTexture(canvas);
+  glowTex.needsUpdate = true;
+  return glowTex;
 }
 
-const trackMat = new THREE.MeshStandardMaterial({ color: "#2d2d2b", metalness: 0.55, roughness: 0.45 });
-const housingMat = new THREE.MeshStandardMaterial({ color: "#b8b6b0", metalness: 0.7, roughness: 0.32 });
-const emitterMat = new THREE.MeshBasicMaterial({ color: "#ffe9c9", toneMapped: false });
+const pendantMat = new THREE.MeshStandardMaterial({ color: "#232220", metalness: 0.6, roughness: 0.42 });
+const housingMat = new THREE.MeshStandardMaterial({ color: "#2b2a28", metalness: 0.55, roughness: 0.38 });
+const emitterMat = new THREE.MeshBasicMaterial({ color: "#FFE9C9", toneMapped: false });
+const brassMat = new THREE.MeshStandardMaterial({ color: "#b08a4a", metalness: 0.78, roughness: 0.26 });
+const brassEmitterMat = new THREE.MeshBasicMaterial({ color: "#FFE7C6", toneMapped: false });
 
-export function LightPool({ art, color }: { art: Artwork; color: string }) {
-  const glow = useMemo(() => makeGlow(), []);
+/**
+ * Slim brass picture light on the ballroom niche wall: horizontal tube on two
+ * brackets with a warm emitter strip. Purely the fitting — the actual light
+ * comes from the soffit spotlight co-located with the niche arch lamp.
+ */
+function BallroomPictureLight({ art, glow }: { art: Artwork; glow: THREE.Texture }) {
   const [x, y, z] = art.position;
-  const top = y + art.size[1] / 2;
-  const inward = useMemo(
-    () => new THREE.Vector3(Math.sin(art.rotationY), 0, Math.cos(art.rotationY)),
-    [art.rotationY]
+  const [w, h] = art.size;
+  const top = y + h / 2;
+  const ix = Math.sin(art.rotationY);
+  const iz = Math.cos(art.rotationY);
+  const wallX = x - ix * 0.06;
+  const wallZ = z - iz * 0.06;
+  return (
+    <group position={[wallX, top + 0.27, wallZ]} rotation={[0, art.rotationY, 0]}>
+      {([-0.3, 0.3] as const).map((sx) => (
+        <mesh key={sx} position={[sx * w, 0, 0.13]} material={brassMat}>
+          <boxGeometry args={[0.024, 0.024, 0.28]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0, 0.27]} rotation={[0, 0, Math.PI / 2]} material={brassMat}>
+        <cylinderGeometry args={[0.022, 0.022, w * 0.82, 12]} />
+      </mesh>
+      {([-0.41, 0.41] as const).map((sx) => (
+        <mesh key={sx} position={[sx * w, 0, 0.27]} material={brassMat}>
+          <sphereGeometry args={[0.032, 10, 8]} />
+        </mesh>
+      ))}
+      <mesh position={[0, -0.03, 0.27]} material={brassEmitterMat}>
+        <boxGeometry args={[w * 0.76, 0.014, 0.036]} />
+      </mesh>
+      <sprite position={[0, -0.09, 0.3]} scale={[w * 0.9, 0.3, 1]}>
+        <spriteMaterial
+          map={glow}
+          color="#FFD9AE"
+          transparent
+          opacity={0.22}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </sprite>
+    </group>
   );
-  const count = art.size[0] > 1.75 ? 2 : 1;
-  const offsets = count === 1 ? [0] : [-art.size[0] * 0.28, art.size[0] * 0.28];
-  const trackY = top + 0.5;
-  // In the dark midnight-blue promenade the spotlights read strongly: add a soft wall wash behind each frame.
-  const dark = art.roomId === "promenade";
-  const museum = art.roomId === "ballroom";
-  const back = art.bay === "partition" ? 0.04 : 0.075;
+}
 
+/**
+ * Ceiling pendant gallery spot used in the long hall and the promenade:
+ * canopy, slim stem and an angled cylindrical head whose lens sits exactly
+ * where the zone spotlight is (lib/lighting.ts artLightPlacement).
+ */
+function PendantSpot({ art, glow, color }: { art: Artwork; glow: THREE.Texture; color: string }) {
+  const place = artLightPlacement(art);
+  const { pos, target, ceiling = 6 } = place;
+  const quat = useMemo(() => {
+    const dir = new THREE.Vector3(target[0] - pos[0], target[1] - pos[1], target[2] - pos[2]).normalize();
+    return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  }, [pos, target]);
+  const stemLen = Math.max(0.05, ceiling - pos[1]);
   return (
     <group>
-      {/* Slim black gallery track above each frame — in addition to the lamp
-          mounted to the arch top in alcoves/niches. */}
-      <group position={[x + inward.x * 0.36, trackY, z + inward.z * 0.36]} rotation={[0, art.rotationY, 0]}>
-        <mesh>
-          <boxGeometry args={[art.size[0] + 0.4, 0.035, 0.08]} />
-          <primitive object={trackMat} attach="material" />
+      {/* ceiling canopy + stem */}
+      <mesh position={[pos[0], ceiling - 0.02, pos[2]]} material={pendantMat}>
+        <cylinderGeometry args={[0.06, 0.075, 0.04, 14]} />
+      </mesh>
+      <mesh position={[pos[0], pos[1] + stemLen / 2 + 0.02, pos[2]]} material={pendantMat}>
+        <cylinderGeometry args={[0.012, 0.012, stemLen, 8]} />
+      </mesh>
+      {/* angled lamp head; local +Y points along the beam toward the canvas */}
+      <group position={pos} quaternion={quat}>
+        <mesh material={housingMat}>
+          <cylinderGeometry args={[0.058, 0.082, 0.2, 18]} />
         </mesh>
-        {offsets.map((offset) => (
-          <group key={offset} position={[offset, 0, 0]}>
-            <mesh position={[0, -0.1, 0]}>
-              <cylinderGeometry args={[0.012, 0.012, 0.2, 8]} />
-              <primitive object={trackMat} attach="material" />
-            </mesh>
-            <mesh position={[0, -0.26, -0.035]} rotation={[0.5, 0, 0]}>
-              <cylinderGeometry args={[0.055, 0.075, 0.16, 16, 1, true]} />
-              <primitive object={housingMat} attach="material" />
-            </mesh>
-            <mesh position={[0, -0.34, -0.07]}>
-              <sphereGeometry args={[0.038, 10, 10]} />
-              <primitive object={emitterMat} attach="material" />
-            </mesh>
-            <sprite position={[0, -0.35, -0.075]} scale={[0.32, 0.32, 1]}>
-              <spriteMaterial
-                map={glow}
-                color={color}
-                transparent
-                opacity={0.3}
-                blending={THREE.AdditiveBlending}
-                depthWrite={false}
-                toneMapped={false}
-              />
-            </sprite>
-          </group>
-        ))}
-      </group>
-
-      {/* Warm-neutral light tucked just behind the top edge of the frame. */}
-      <group position={[x + inward.x * 0.02, top + 0.035, z + inward.z * 0.02]} rotation={[0, art.rotationY, 0]}>
-        <mesh>
-          <planeGeometry args={[art.size[0] * 0.92, 0.012]} />
-          <meshBasicMaterial color={color} transparent opacity={0.35} toneMapped={false} />
+        <mesh position={[0, -0.1, 0]} material={pendantMat}>
+          <sphereGeometry args={[0.05, 12, 8]} />
         </mesh>
-        <sprite position={[0, 0.02, -0.01]} scale={[art.size[0] * 1.05, 0.28, 1]}>
+        <mesh position={[0, 0.101, 0]} rotation={[-Math.PI / 2, 0, 0]} material={emitterMat}>
+          <circleGeometry args={[0.05, 18]} />
+        </mesh>
+        <sprite position={[0, 0.14, 0]} scale={[0.42, 0.42, 1]}>
           <spriteMaterial
             map={glow}
             color={color}
             transparent
-            opacity={0.1}
+            opacity={0.34}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             toneMapped={false}
           />
         </sprite>
       </group>
-
-      {/* Soft warm wash on the wall around the frame. */}
-      <mesh position={[x + inward.x * 0.05, top + 0.24, z + inward.z * 0.05]} rotation={[0, art.rotationY, 0]}>
-        <planeGeometry args={[art.size[0] + 0.5, 0.62]} />
-        <meshBasicMaterial
-          map={glow}
-          color={color}
-          transparent
-          opacity={dark ? 0.2 : museum ? 0.32 : 0.1}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </mesh>
-
-      {/* Dark-room / museum spotlight pool on the wall behind the work. */}
-      {(dark || museum) && (
-        <mesh
-          position={[x - inward.x * back, 0.2, z - inward.z * back]}
-          rotation={[0, art.rotationY, 0]}
-        >
-          <planeGeometry args={[art.size[0] + (museum ? 2.2 : 2.7), art.size[1] + (museum ? 2.4 : 2.9)]} />
-          <meshBasicMaterial
-            map={glow}
-            color={museum ? "#FFF4E3" : "#FFD7A2"}
-            transparent
-            opacity={museum ? 0.22 : 0.3}
-            blending={THREE.AdditiveBlending}
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </mesh>
-      )}
-
-      {/* Museum ceiling spot beam for ballroom works. */}
-      {museum && (
-        <mesh position={[x, top + 1.6, z]} rotation={[0, art.rotationY, 0]}>
-          <coneGeometry args={[0.85, 3.2, 24, 1, true]} />
-          <meshBasicMaterial color="#FFF6EA" transparent opacity={0.04} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
-        </mesh>
-      )}
-
-      {/* Faint warm reflection on the polished floor. */}
-      <mesh position={[x + inward.x * 1.05, 0.012, z + inward.z * 1.05]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[2.6, 2]} />
-        <meshBasicMaterial
-          map={glow}
-          color="#ffe3bb"
-          transparent
-          opacity={dark ? 0.17 : museum ? 0.12 : 0.09}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </mesh>
     </group>
   );
+}
+
+/**
+ * Visible light fittings for each artwork. All surface lighting and shadows
+ * now come from the real spotlights in LightingRig — no additive wash planes.
+ */
+export function LightPool({ art, color }: { art: Artwork; color: string }) {
+  const glow = useMemo(() => getGlow(), []);
+  const zone = artZone(art);
+  if (zone === "ballroom") return <BallroomPictureLight art={art} glow={glow} />;
+  // Rotunda niches already carry the bronze ArchLamp fixture in FloorPlan.tsx.
+  if (zone === "rotunda") return null;
+  return <PendantSpot art={art} glow={glow} color={color} />;
 }

@@ -290,3 +290,311 @@ export function ArchSpandrelZ({ z, xc, radius, springY, topY, mat, face = 1 }: {
     />
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Geometry batching helpers (used by the ballroom architecture)        */
+/* ------------------------------------------------------------------ */
+
+export type GeoPart = {
+  geo: THREE.BufferGeometry;
+  pos?: [number, number, number];
+  rot?: [number, number, number];
+  scale?: number | [number, number, number];
+};
+
+/** Concatenate geometries into one non-indexed BufferGeometry (position / normal / uv). */
+export function mergeGeometries(geoms: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const src = geoms.map((g) => {
+    const c = g.index ? g.toNonIndexed() : g;
+    if (!c.getAttribute("normal")) c.computeVertexNormals();
+    return c;
+  });
+  let total = 0;
+  for (const g of src) total += g.getAttribute("position").count;
+  const pos = new Float32Array(total * 3);
+  const nor = new Float32Array(total * 3);
+  const uv = new Float32Array(total * 2);
+  let o = 0;
+  for (const g of src) {
+    const p = g.getAttribute("position");
+    const n = g.getAttribute("normal");
+    const u = g.getAttribute("uv");
+    const count = p.count;
+    for (let i = 0; i < count; i++) {
+      pos[(o + i) * 3] = p.getX(i);
+      pos[(o + i) * 3 + 1] = p.getY(i);
+      pos[(o + i) * 3 + 2] = p.getZ(i);
+      nor[(o + i) * 3] = n.getX(i);
+      nor[(o + i) * 3 + 1] = n.getY(i);
+      nor[(o + i) * 3 + 2] = n.getZ(i);
+      if (u) {
+        uv[(o + i) * 2] = u.getX(i);
+        uv[(o + i) * 2 + 1] = u.getY(i);
+      }
+    }
+    o += count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  out.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  out.computeBoundingSphere();
+  return out;
+}
+
+/** Simple box geometry part for mergeParts. */
+export function boxPart(w: number, h: number, d: number, pos: [number, number, number], rot?: [number, number, number]): GeoPart {
+  return { geo: new THREE.BoxGeometry(w, h, d), pos, rot };
+}
+
+/** Merge a list of transformed parts into a single geometry. */
+export function mergeParts(parts: GeoPart[]): THREE.BufferGeometry {
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const v = new THREE.Vector3();
+  const s = new THREE.Vector3();
+  const geos = parts.map((p) => {
+    const c = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
+    const pos = p.pos ?? [0, 0, 0];
+    const rot = p.rot ?? [0, 0, 0];
+    const sc = p.scale ?? 1;
+    const sv: [number, number, number] = typeof sc === "number" ? [sc, sc, sc] : sc;
+    e.set(rot[0], rot[1], rot[2]);
+    q.setFromEuler(e);
+    m.compose(v.set(pos[0], pos[1], pos[2]), q, s.set(sv[0], sv[1], sv[2]));
+    c.applyMatrix4(m);
+    return c;
+  });
+  return mergeGeometries(geos);
+}
+
+/** Instanced batch for an arbitrary shared geometry (rosettes, bespoke ornaments). */
+export function InstancedGeometry({ geo, mat, items }: {
+  geo: THREE.BufferGeometry;
+  mat: THREE.Material;
+  items: Array<{ pos: [number, number, number]; rot?: [number, number, number]; scale?: number | [number, number, number] }>;
+}) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const o = new THREE.Object3D();
+    items.forEach((it, i) => {
+      o.position.set(it.pos[0], it.pos[1], it.pos[2]);
+      const r = it.rot ?? [0, 0, 0];
+      o.rotation.set(r[0], r[1], r[2]);
+      const sc = it.scale ?? 1;
+      if (typeof sc === "number") o.scale.setScalar(sc);
+      else o.scale.set(sc[0], sc[1], sc[2]);
+      o.updateMatrix();
+      mesh.setMatrixAt(i, o.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [items]);
+  if (!items.length) return null;
+  return <instancedMesh ref={ref} args={[geo, mat, items.length]} frustumCulled={false} />;
+}
+
+/* ------------------------------------------------------------------ */
+/* Carved rosette (unit radius, lies in XY plane, facing +Z)           */
+/* ------------------------------------------------------------------ */
+
+let rosetteGeo: THREE.BufferGeometry | null = null;
+
+export function makeRosetteGeometry(): THREE.BufferGeometry {
+  if (rosetteGeo) return rosetteGeo;
+  const parts: GeoPart[] = [];
+  const petal = new THREE.SphereGeometry(0.5, 8, 6);
+  // outer ring of 12 petals
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    parts.push({
+      geo: petal,
+      pos: [Math.cos(a) * 0.56, Math.sin(a) * 0.56, 0.09],
+      rot: [0, 0, a - Math.PI / 2],
+      scale: [0.27, 0.5, 0.15],
+    });
+  }
+  // inner ring of 8 shorter petals, offset half a step
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+    parts.push({
+      geo: petal,
+      pos: [Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0.17],
+      rot: [0, 0, a - Math.PI / 2],
+      scale: [0.25, 0.4, 0.17],
+    });
+  }
+  // boss and centre button
+  parts.push({ geo: new THREE.SphereGeometry(0.3, 14, 10), pos: [0, 0, 0.08], scale: [1, 1, 0.55] });
+  parts.push({ geo: new THREE.SphereGeometry(0.14, 12, 8), pos: [0, 0, 0.26], scale: [1, 1, 0.8] });
+  // rim and inner fillet rings
+  parts.push({ geo: new THREE.TorusGeometry(0.95, 0.055, 6, 28), pos: [0, 0, 0.02] });
+  parts.push({ geo: new THREE.TorusGeometry(0.44, 0.035, 6, 20), pos: [0, 0, 0.2] });
+  rosetteGeo = mergeParts(parts);
+  return rosetteGeo;
+}
+
+/* ------------------------------------------------------------------ */
+/* Corinthian column                                                    */
+/* ------------------------------------------------------------------ */
+
+/** Curved, lobed acanthus leaf blade: X = width, Y = height, Z = outward curl. */
+function makeAcanthusLeafGeometry(h = 1, w = 0.62, curl = 0.34, cup = 0.2) {
+  const rows = 8;
+  const cols = 5;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= rows; i++) {
+    const u = i / rows;
+    const width = (0.3 + 0.7 * Math.sin(Math.PI * Math.pow(u, 0.9))) * (0.8 + 0.2 * Math.cos(u * Math.PI * 4));
+    for (let j = 0; j <= cols; j++) {
+      const v = j / cols;
+      const vv = (v - 0.5) * 2;
+      const x = vv * 0.5 * w * width;
+      const y = u * h;
+      const z = curl * Math.pow(u, 2.2) - cup * vv * vv * width + 0.015;
+      pos.push(x, y, z);
+      uv.push(v, u);
+    }
+  }
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < cols; j++) {
+      const a = i * (cols + 1) + j;
+      const b = a + 1;
+      const c = a + (cols + 1);
+      const d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+type CorinthianParts = {
+  pedestal?: THREE.BufferGeometry;
+  plinth: THREE.BufferGeometry;
+  base: THREE.BufferGeometry;
+  shaft: THREE.BufferGeometry;
+  capital: THREE.BufferGeometry;
+};
+const corinthianCache = new Map<string, CorinthianParts>();
+
+const CORINTHIAN_BELL: Array<[number, number]> = [
+  [0.84, 0], [0.88, 0.3], [0.95, 0.72], [1.04, 1.12], [1.13, 1.48], [1.21, 1.76], [1.28, 1.98], [1.34, 2.05],
+];
+
+function makeCorinthianParts(radius: number, height: number, pedestal: number): CorinthianParts {
+  const key = radius.toFixed(3) + "|" + height.toFixed(3) + "|" + pedestal.toFixed(3);
+  const cached = corinthianCache.get(key);
+  if (cached) return cached;
+  const r = radius;
+  const plinthH = 0.9 * r;
+  const baseH = 0.66 * r;
+  const capH = 2.7 * r;
+  const y0 = pedestal;
+  const shaftH = Math.max(0.5, height - y0 - plinthH - baseH - capH);
+  const shaftY = y0 + plinthH + baseH;
+  const capY = shaftY + shaftH;
+
+  // --- square pedestal (optional) ---
+  let pedGeo: THREE.BufferGeometry | undefined;
+  if (pedestal > 0.05) {
+    const pedParts: GeoPart[] = [
+      boxPart(3.5 * r, 0.14, 3.5 * r, [0, 0.07, 0]),
+      boxPart(3.12 * r, Math.max(0.1, pedestal - 0.27), 3.12 * r, [0, 0.14 + (pedestal - 0.27) / 2, 0]),
+      boxPart(3.42 * r, 0.13, 3.42 * r, [0, pedestal - 0.065, 0]),
+      boxPart(3.26 * r, 0.05, 3.26 * r, [0, pedestal - 0.15, 0]),
+    ];
+    pedGeo = mergeParts(pedParts);
+  }
+
+  // --- attic plinth on the pedestal ---
+  const plinthGeo = mergeParts([
+    boxPart(2.95 * r, plinthH * 0.62, 2.95 * r, [0, y0 + plinthH * 0.31, 0]),
+    boxPart(2.78 * r, plinthH * 0.38, 2.78 * r, [0, y0 + plinthH * 0.81, 0]),
+  ]);
+
+  // --- attic base (torus / scotia / torus) ---
+  const baseGeo = makeLathe(BASE_PROFILE, r).clone();
+  baseGeo.translate(0, y0 + plinthH, 0);
+
+  // --- fluted shaft with entasis ---
+  const shaftGeo = makeFlutedShaftGeometry(r * 0.985, r * 0.84, shaftH, 24, 4, 0.105);
+  shaftGeo.translate(0, shaftY, 0);
+
+  // --- Corinthian capital: bell, two tiers of acanthus leaves, corner volutes, stepped abacus ---
+  const bell = new THREE.LatheGeometry(CORINTHIAN_BELL.map(([pr, py]) => new THREE.Vector2(pr * r, py * r)), 24);
+  const capParts: GeoPart[] = [
+    { geo: bell, pos: [0, capY, 0] },
+    { geo: new THREE.TorusGeometry(0.86 * r, 0.045 * r, 6, 20), pos: [0, capY + 0.02 * r, 0], rot: [Math.PI / 2, 0, 0] },
+    boxPart(3.0 * r, 0.22 * r, 3.0 * r, [0, capY + 2.16 * r, 0]),
+    boxPart(3.18 * r, 0.2 * r, 3.18 * r, [0, capY + 2.37 * r, 0]),
+    boxPart(3.34 * r, 0.23 * r, 3.34 * r, [0, capY + 2.585 * r, 0]),
+  ];
+  const leafLower = makeAcanthusLeafGeometry(1.0, 0.64, 0.3, 0.2);
+  const leafUpper = makeAcanthusLeafGeometry(1.42, 0.72, 0.36, 0.2);
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    capParts.push({
+      geo: leafLower,
+      pos: [Math.cos(a) * 0.86 * r, capY + 0.06 * r, Math.sin(a) * 0.86 * r],
+      rot: [0, Math.PI / 2 - a, 0],
+      scale: r,
+    });
+    const b = a + Math.PI / 8;
+    capParts.push({
+      geo: leafUpper,
+      pos: [Math.cos(b) * 0.82 * r, capY + 0.6 * r, Math.sin(b) * 0.82 * r],
+      rot: [0, Math.PI / 2 - b, 0],
+      scale: r,
+    });
+  }
+  // corner volutes just under the abacus
+  const volute = new THREE.TorusGeometry(0.22 * r, 0.085 * r, 6, 14);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const ry = Math.atan2(sx, sz);
+      capParts.push({ geo: volute, pos: [sx * 1.36 * r, capY + 1.98 * r, sz * 1.36 * r], rot: [0, ry, 0] });
+      capParts.push({ geo: new THREE.SphereGeometry(0.12 * r, 8, 6), pos: [sx * 1.46 * r, capY + 1.98 * r, sz * 1.46 * r] });
+    }
+  }
+  const capitalGeo = mergeParts(capParts);
+
+  const parts: CorinthianParts = { pedestal: pedGeo, plinth: plinthGeo, base: baseGeo, shaft: shaftGeo, capital: capitalGeo };
+  corinthianCache.set(key, parts);
+  return parts;
+}
+
+/**
+ * Giant-order fluted Corinthian column. position is the floor point under
+ * the column axis; height is the total height from the floor (pedestal
+ * foot) to the top of the abacus.
+ */
+export function CorinthianColumn({ position, height, radius, rotY = 0, material, pedestal = 0 }: {
+  position: [number, number, number];
+  height: number;
+  radius: number;
+  rotY?: number;
+  material: THREE.Material;
+  pedestal?: number;
+}) {
+  const parts = makeCorinthianParts(radius, height, pedestal);
+  return (
+    <group position={position} rotation={[0, rotY, 0]}>
+      {parts.pedestal && <mesh geometry={parts.pedestal} material={material} />}
+      <mesh geometry={parts.plinth} material={material} />
+      <mesh geometry={parts.base} material={material} />
+      <mesh geometry={parts.shaft} material={material} />
+      <mesh geometry={parts.capital} material={material} />
+    </group>
+  );
+}
+

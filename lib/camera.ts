@@ -1,4 +1,4 @@
-export const EYE_HEIGHT = 1.65; // common adult eye level (m)
+export const EYE_HEIGHT = 2.2; // was 1.65 m (common adult eye level), raised by one third
 export const STEP = 2.4;
 export const METRES_PER_UNIT = 8;
 export const WHEEL_FACTOR = 0.0009;

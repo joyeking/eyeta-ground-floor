@@ -23,7 +23,11 @@ export function Minimap() {
   const activeRoomId = useGallery((s) => s.activeRoomId);
   const visitorPos = useGallery((s) => s.visitorPos);
   const requestJump = useGallery((s) => s.requestJump);
-  const [vx, vz] = visitorPos;
+  // The rig publishes the camera position every frame; before its first tick
+  // the store can hold a non-finite value, which makes the SVG dot vanish and
+  // spams the console, so fall back to the spawn point.
+  const vx = Number.isFinite(visitorPos[0]) ? visitorPos[0] : 2;
+  const vz = Number.isFinite(visitorPos[1]) ? visitorPos[1] : 10;
   const room = (id: string) => SPACES.find((s) => s.id === id)!;
   const jump = (id: string) => { const r = room(id); requestJump(r.viewPoint[0], r.viewPoint[1]); };
 

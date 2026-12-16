@@ -4,6 +4,7 @@ import {
   BALLROOM_PORTAL_COLUMNS, CORRIDOR, GARDEN, HALL_ARCH_COLUMNS,
   PROMENADE, ROTUNDA, S_WALLS, promenadeArc, sWallPoints,
 } from "@/data/rooms";
+import { BENCH_COLLIDER_OFFSETS, BENCH_COLLIDER_R, BENCH_POSITIONS } from "@/lib/ballroomLayout";
 
 /** Generates wall segments from axis-aligned room volumes, carving doorways out of shared walls. (Legacy helper, kept for compatibility.) */
 export function generateWalls(spaces: Space[], doorways: Doorway[]): WallSegment[] {
@@ -95,26 +96,37 @@ function polylineSegments(out: Seg2D[], pts: Array<[number, number]>) {
   }
 }
 
-/** Ballroom side wall with rectangular arched-alcove bumps, walked west to east. */
-function ballroomSide(out: Seg2D[], wallZ: number, backZ: number) {
-  let prev: [number, number] = [BALLROOM.min[0], wallZ];
+/**
+ * Ballroom side boundary: the continuous stylobate sets the walkable line,
+ * while each arched niche opens into a deep rectangular recess. Walked west
+ * to east.
+ */
+function ballroomSide(out: Seg2D[], frontZ: number, backZ: number) {
+  let prev: [number, number] = [BALLROOM.min[0], frontZ];
   for (const cx of ALCOVE_X) {
     const a = cx - ALCOVE_WIDTH / 2;
     const b = cx + ALCOVE_WIDTH / 2;
-    const pts: Array<[number, number]> = [[a, wallZ], [a, backZ], [b, backZ], [b, wallZ]];
+    const pts: Array<[number, number]> = [[a, frontZ], [a, backZ], [b, backZ], [b, frontZ]];
     for (const p of pts) {
       out.push({ x1: prev[0], z1: prev[1], x2: p[0], z2: p[1] });
       prev = p;
     }
   }
-  out.push({ x1: prev[0], z1: prev[1], x2: BALLROOM.max[0], z2: wallZ });
+  out.push({ x1: prev[0], z1: prev[1], x2: BALLROOM.max[0], z2: frontZ });
 }
 
 export const COLLISION_SEGMENTS: Seg2D[] = (() => {
   const out: Seg2D[] = [];
-  // Ballroom sides with alcove recesses (north wall z=17 bumps to 18.3, south z=3 bumps to 1.7).
-  ballroomSide(out, BALLROOM.max[1], BALLROOM.max[1] + ALCOVE_DEPTH);
-  ballroomSide(out, BALLROOM.min[1], BALLROOM.min[1] - ALCOVE_DEPTH);
+  // Ballroom sides: stylobate line plus deep arched niche recesses.
+  ballroomSide(out, BALLROOM.max[1] - 1.04, BALLROOM.max[1] + ALCOVE_DEPTH);
+  ballroomSide(out, BALLROOM.min[1] + 1.04, BALLROOM.min[1] - ALCOVE_DEPTH);
+  // Low brass stanchion ropes keep visitors a step back from every canvas.
+  for (const cx of ALCOVE_X) {
+    out.push(
+      { x1: cx - 1.55, z1: BALLROOM.min[1] - 0.57, x2: cx + 1.55, z2: BALLROOM.min[1] - 0.57 },
+      { x1: cx + 1.55, z1: BALLROOM.max[1] + 0.57, x2: cx - 1.55, z2: BALLROOM.max[1] + 0.57 }
+    );
+  }
   // Ballroom end walls with the arched entrance (west, z 8-12) and hall portal (east, z 8-12) gaps.
   for (const x of [BALLROOM.min[0], BALLROOM.max[0]]) {
     out.push({ x1: x, z1: 3, x2: x, z2: 8 }, { x1: x, z1: 12, x2: x, z2: 17 });
@@ -165,10 +177,15 @@ export const COLLISION_SEGMENTS: Seg2D[] = (() => {
 
 /** Solid round objects the visitor walks around (columns, centre plinth, garden pedestals). */
 export const CIRCLE_COLLIDERS: CircleCollider[] = [
-  // Ballroom engaged Ionic colonnade (twelve columns, two per bay line).
-  ...BALLROOM_COLUMN_X.flatMap((x) => BALLROOM_COLUMN_Z.map((z) => ({ x, z, r: 0.52 }))),
-  // Ionic columns framing the ballroom's entrance and east portal.
-  ...BALLROOM_PORTAL_COLUMNS.map(([x, z]) => ({ x, z, r: 0.56 })),
+  // Ballroom giant-order Corinthian colonnade (square plinth bases, two per bay line).
+  ...BALLROOM_COLUMN_X.flatMap((x) => BALLROOM_COLUMN_Z.map((z) => ({ x, z, r: 0.62 }))),
+  // Paired aedicule columns and their shared pedestals framing both portals.
+  ...BALLROOM_PORTAL_COLUMNS.map(([x, z]) => ({ x, z, r: 0.42 })),
+  ...[[0.54, 7.05], [0.54, 12.95], [29.46, 7.05], [29.46, 12.95]].map(([x, z]) => ({ x, z, r: 0.82 })),
+  // Leather benches down the centre of the ballroom.
+  ...BENCH_POSITIONS.flatMap(([x, z]) =>
+    BENCH_COLLIDER_OFFSETS.map((dx) => ({ x: x + dx, z, r: BENCH_COLLIDER_R }))
+  ),
   // Ionic columns on pedestals framing the hall's two arches.
   ...HALL_ARCH_COLUMNS.map(([x, z]) => ({ x, z, r: 0.62 })),
   { x: ROTUNDA.centre[0], z: ROTUNDA.centre[1], r: 2.45 },

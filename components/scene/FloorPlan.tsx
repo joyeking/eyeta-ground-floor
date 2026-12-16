@@ -2,8 +2,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import {
-  ALCOVE_DEPTH, ALCOVE_WIDTH, ALCOVE_X, BALLROOM, BALLROOM_COLUMN_X, BALLROOM_COLUMN_Z,
-  BALLROOM_PORTAL_COLUMNS, CORRIDOR, GARDEN, HALL_ARCH_COLUMNS, NICHE_ANGLES,
+  ALCOVE_WIDTH, ALCOVE_X, BALLROOM, CORRIDOR, GARDEN, NICHE_ANGLES,
   PLAN_BOUNDS, PROMENADE, ROTUNDA, S_WALLS, promenadeArc, promenadeOutline, sWallPoints, sWallZ,
 } from "@/data/rooms";
 import {
@@ -11,9 +10,10 @@ import {
   makeMicroCementTexture, makeOakTexture, makeSkylightTexture, makeStoneSlabTexture,
 } from "@/lib/textures";
 import {
-  ArchRing, ArchRingZ, ArchSpandrel, ArchSpandrelZ, CLASSICAL_CORNICE, CorniceRun, IonicColumn,
+  ArchRing, ArchSpandrel, CorniceRun, IonicColumn,
   type CorniceBand,
 } from "./Classical";
+import { Ballroom } from "./Ballroom";
 
 /*
  * Architecture for the ground floor (feedback pass 4 — reference-driven):
@@ -126,7 +126,7 @@ function ArchLamp({ position, tilt = 0, rodMat, headMat, bulbMat, spriteMat }: {
   );
 }
 
-/** Downlight fixture with a visible warm beam and glow halo. */
+/** Recessed downlight fixture with a soft glow halo. Its light is a real spotlight in LightingRig. */
 function HallDownlight({ x, z, mat, trim, sprite }: { x: number; z: number; mat: THREE.Material; trim: THREE.Material; sprite: THREE.SpriteMaterial }) {
   return (
     <group position={[x, 0, z]}>
@@ -136,12 +136,7 @@ function HallDownlight({ x, z, mat, trim, sprite }: { x: number; z: number; mat:
       <mesh position={[0, 6.0 - 0.03, 0]} rotation={[Math.PI / 2, 0, 0]} material={trim}>
         <torusGeometry args={[0.14, 0.03, 8, 20]} />
       </mesh>
-      <sprite position={[0, 6.0 - 0.12, 0]} scale={[1.1, 1.1, 1]} material={sprite} />
-      {/* visible warm beam cone */}
-      <mesh position={[0, 6.0 - 1.35, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <coneGeometry args={[1.1, 2.7, 32, 1, true]} />
-        <meshBasicMaterial color="#FFE9C9" transparent opacity={0.055} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
-      </mesh>
+      <sprite position={[0, 6.0 - 0.12, 0]} scale={[0.8, 0.8, 1]} material={sprite} />
     </group>
   );
 }
@@ -245,8 +240,10 @@ function RibbonWall({ pts, h, mat, yBase = 0, offset = 0, baseMat, thickness = 0
   }, [pts, baseMat, thickness, baseHeight]);
   return (
     <>
-      {geos.map((g, i) => <mesh key={`w${i}`} geometry={g} material={mat} />)}
-      {baseMat && baseGeos.map((g, i) => <mesh key={`b${i}`} geometry={g} material={baseMat} />)}
+      {/* Ribbon walls receive light and shadows but do not cast: open two-sided ribbons
+          would otherwise self-shadow the very wall face a close spotlight is washing. */}
+      {geos.map((g, i) => <mesh key={`w${i}`} geometry={g} material={mat} userData={{ noCastShadow: true }} />)}
+      {baseMat && baseGeos.map((g, i) => <mesh key={`b${i}`} geometry={g} material={baseMat} userData={{ noCastShadow: true }} />)}
     </>
   );
 }
@@ -429,6 +426,12 @@ export function FloorPlan() {
     const std = (opts: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(opts);
     const floor = (tex: THREE.Texture, color = "#CFC9BB", roughness = 0.55, metalness = 0.05) =>
       std({ map: tex, roughness, metalness, color, side: THREE.DoubleSide });
+    /** Polished stone: a clear-coat layer gives real specular pools under each downlight / spot. */
+    const polished = (tex: THREE.Texture, color: string, roughness: number, clearcoat: number, clearcoatRoughness: number) =>
+      new THREE.MeshPhysicalMaterial({
+        map: tex, color, roughness, metalness: 0.0, side: THREE.DoubleSide,
+        clearcoat, clearcoatRoughness, envMapIntensity: 1.0,
+      });
     return {
       // shared stone / metal
       stone: std({ color: "#E3DCCD", roughness: 0.82, metalness: 0.02, side: THREE.DoubleSide }), // Ionic columns, cornices, arch trim
@@ -473,9 +476,9 @@ export function FloorPlan() {
       // floors
       floorBallroom: floor(tiled(makeHerringboneParquetTexture(), 4, 2), "#FFFFFF", 0.35, 0.02),
       floorAlcove: floor(tiled(makeStoneSlabTexture(), 12, 0.52), "#FFFFFF", 0.42, 0.06),
-      floorCorridor: floor(tiled(makeHallInlaidMarbleTexture(), 2.6, 2.6), "#FFFFFF", 0.18, 0.28),
-      floorPromenade: floor(tiled(marble, 12, 5), "#C4CEE0", 0.2, 0.3),
-      floorRotunda: floor(tiled(micro, 6, 6)),
+      floorCorridor: polished(tiled(makeHallInlaidMarbleTexture(), 2.6, 2.6), "#FFFFFF", 0.24, 0.9, 0.09),
+      floorPromenade: polished(tiled(marble, 12, 5), "#C4CEE0", 0.26, 0.8, 0.1),
+      floorRotunda: floor(tiled(micro, 6, 6), "#CFC9BB", 0.62, 0.02),
       floorGarden: floor(tiled(micro, 3, 4)),
       oakStrip: floor(tiled(oak, 10, 1)),
 
@@ -570,120 +573,7 @@ export function FloorPlan() {
       </mesh>
 
       {/* ============ 1. GRAND ENTRANCE HALL (BALLROOM) ============ */}
-      <FloorRect cx={15} cz={10} w={30} d={14} mat={mats.floorBallroom} />
-      <FloorRect cx={15} cz={BALLROOM.max[1] + ALCOVE_DEPTH / 2} w={30} d={ALCOVE_DEPTH} mat={mats.floorAlcove} y={0.005} />
-      <FloorRect cx={15} cz={BALLROOM.min[1] - ALCOVE_DEPTH / 2} w={30} d={ALCOVE_DEPTH} mat={mats.floorAlcove} y={0.005} />
-
-      {/* Deep slate-blue walls with five arched alcoves per side. */}
-      <BallroomSide wallZ={17} backZ={17 + ALCOVE_DEPTH} h={H} wallMat={mats.ballroomWall} innerMat={mats.ballroomWall} lowerMat={mats.ballroomAlcove} baseMat={mats.ballroomSkirt} />
-      <BallroomSide wallZ={3} backZ={3 - ALCOVE_DEPTH} h={H} wallMat={mats.ballroomWall} innerMat={mats.ballroomWall} lowerMat={mats.ballroomAlcove} baseMat={mats.ballroomSkirt} />
-
-      {/* End walls: arched west entrance and arched east portal, both 4 m wide (z 8-12). */}
-      <WallRun pts={[[0, 3], [0, 8]]} h={H} mat={mats.ballroomWall} baseMat={mats.ballroomSkirt} />
-      <WallRun pts={[[0, 12], [0, 17]]} h={H} mat={mats.ballroomWall} baseMat={mats.ballroomSkirt} />
-      <WallRun pts={[[30, 3], [30, 8]]} h={H} mat={mats.ballroomWall} baseMat={mats.ballroomSkirt} />
-      <WallRun pts={[[30, 12], [30, 17]]} h={H} mat={mats.ballroomWall} baseMat={mats.ballroomSkirt} />
-      <ArchSpandrel x={0.13} zc={10} radius={2.0} springY={HALL_SPRING} topY={H} mat={mats.ballroomWall} face={1} />
-      <ArchSpandrel x={29.87} zc={10} radius={2.0} springY={HALL_SPRING} topY={H} mat={mats.ballroomWall} face={-1} />
-      {([0.55, 29.45] as const).map((x) => (
-        <ColumnedArchX
-          key={x}
-          x={x}
-          zc={10}
-          colZ={x < 15 ? [7.25, 12.75] as [number, number] : [7.25, 12.75] as [number, number]}
-          springY={HALL_SPRING}
-          radius={2.0}
-          colMat={mats.stone}
-          ringMat={mats.stone}
-          entMat={mats.stone}
-        />
-      ))}
-      {/* Entrance steps outside the west portal. */}
-      <mesh position={[-0.8, 0.02, 10]} material={mats.floorCorridor}><boxGeometry args={[1.6, 0.08, 5.2]} /></mesh>
-
-      {/* Engaged Ionic colonnade: six columns per side wall, floor to entablature (9 m). */}
-      {BALLROOM_COLUMN_X.map((x) => BALLROOM_COLUMN_Z.map((z) => (
-        <IonicColumn key={`${x}-${z}`} position={[x, 0, z]} height={CORNICE_Y} radius={0.4} material={mats.stone} />
-      )))}
-
-      {/* Dentilled stone entablature at 9.0–10.04 m, swept along all four walls. */}
-      <CorniceRun a={[0, 3.12]} b={[30, 3.12]} inward={1} y={CORNICE_Y} mat={mats.stone} />
-      <CorniceRun a={[0, 16.88]} b={[30, 16.88]} inward={-1} y={CORNICE_Y} mat={mats.stone} />
-      <CorniceRun a={[0.12, 3.12]} b={[0.12, 16.88]} inward={-1} y={CORNICE_Y} mat={mats.stone} bands={CLASSICAL_CORNICE} />
-      <CorniceRun a={[29.88, 3.12]} b={[29.88, 16.88]} inward={1} y={CORNICE_Y} mat={mats.stone} bands={CLASSICAL_CORNICE} />
-
-      {/* Pale clerestory band above the cornice (10.04 → 11.4 m) on all four walls. */}
-      <mesh position={[15, (UPPER_Y + H) / 2, 3.126]} material={mats.ballroomUpper}><planeGeometry args={[30, H - UPPER_Y]} /></mesh>
-      <mesh position={[15, (UPPER_Y + H) / 2, 16.874]} rotation={[0, Math.PI, 0]} material={mats.ballroomUpper}><planeGeometry args={[30, H - UPPER_Y]} /></mesh>
-      <mesh position={[0.126, (UPPER_Y + H) / 2, 10]} rotation={[0, Math.PI / 2, 0]} material={mats.ballroomUpper}><planeGeometry args={[14, H - UPPER_Y]} /></mesh>
-      <mesh position={[29.874, (UPPER_Y + H) / 2, 10]} rotation={[0, -Math.PI / 2, 0]} material={mats.ballroomUpper}><planeGeometry args={[14, H - UPPER_Y]} /></mesh>
-
-      {/* Arched alcoves: spandrel infill, vault soffit, pale stone surround, arch lamp. */}
-      {ALCOVE_X.map((x) => (
-        <group key={x}>
-          {([17, 3] as const).map((wallZ) => {
-            const dir = wallZ === 17 ? 1 : -1;
-            const faceZ = wallZ - dir * 0.08;
-            return (
-              <group key={wallZ}>
-                <mesh position={[x, 3.15, faceZ]} geometry={spandrelGeos.alcove} material={mats.ballroomWall} />
-                <mesh position={[x, 3.15, wallZ + dir * (ALCOVE_DEPTH / 2)]} rotation={[Math.PI / 2, 0, 0]} material={mats.ballroomAlcove}>
-                  <cylinderGeometry args={[1.8, 1.8, ALCOVE_DEPTH, 24, 1, true, Math.PI / 2, Math.PI]} />
-                </mesh>
-                {/* Pale stone archivolt + jambs framing the recess. */}
-                <ArchRingZ z={wallZ - dir * 0.1} xc={x} radius={1.88} springY={3.15} tube={0.085} mat={mats.stone} />
-                {([-1.88, 1.88] as const).map((ox) => (
-                  <group key={ox}>
-                    <mesh position={[x + ox, 1.575, wallZ - dir * 0.09]} material={mats.stone}><boxGeometry args={[0.17, 3.15, 0.12]} /></mesh>
-                    <mesh position={[x + ox, 3.15, wallZ - dir * 0.11]} material={mats.stone}><boxGeometry args={[0.28, 0.15, 0.18]} /></mesh>
-                  </group>
-                ))}
-                {/* Detail above the arch: keystone + rosettes. */}
-                <ArchDetailZ z={wallZ - dir * 0.11} xc={x} radius={1.88} springY={3.15} mat={mats.stone} />
-                <ArchLamp position={[x, 4.95, wallZ + dir * (ALCOVE_DEPTH / 2)]} tilt={-dir * 0.13} rodMat={mats.bronze} headMat={mats.bronze} bulbMat={mats.bulb} spriteMat={mats.glowSprite} />
-              </group>
-            );
-          })}
-        </group>
-      ))}
-
-      {/* Clerestory lunette windows — five per side wall above the cornice. */}
-      {ALCOVE_X.map((x) => (
-        <group key={`lun-${x}`}>
-          <Lunette x={x} y={UPPER_Y + 0.08} z={3.14} r={1.12} face={1} frame={mats.stone} glass={mats.lunette} />
-          <Lunette x={x} y={UPPER_Y + 0.08} z={16.86} r={1.12} face={-1} frame={mats.stone} glass={mats.lunette} />
-        </group>
-      ))}
-
-      {/* High pale ceiling at 11.4 m: transverse ribs and three round skylights. */}
-      <mesh position={[15, H, 10]} rotation={[Math.PI / 2, 0, 0]} material={mats.ballroomCeil}>
-        <planeGeometry args={[30, 14]} />
-      </mesh>
-      {[10.5, 19.5].map((x) => (
-        <mesh key={x} position={[x, H - 0.24, 10]} material={mats.stone}>
-          <boxGeometry args={[0.46, 0.48, 14]} />
-        </mesh>
-      ))}
-      {[5.25, 15, 24.75].map((x) => (
-        <group key={`sky-${x}`}>
-          <mesh position={[x, H - 0.03, 10]} rotation={[Math.PI / 2, 0, 0]} material={mats.skylight}>
-            <circleGeometry args={[1.5, 40]} />
-          </mesh>
-          <mesh position={[x, H - 0.05, 10]} rotation={[Math.PI / 2, 0, 0]} material={mats.stone}>
-            <torusGeometry args={[1.56, 0.075, 8, 48]} />
-          </mesh>
-        </group>
-      ))}
-      {[3.32, 16.68].map((z) => (
-        <mesh key={z} position={[15, H - 0.1, z]} material={mats.coveStrip}>
-          <boxGeometry args={[29.2, 0.07, 0.07]} />
-        </mesh>
-      ))}
-      {[0.34, 29.66].map((x) => (
-        <mesh key={x} position={[x, H - 0.1, 10]} material={mats.coveStrip}>
-          <boxGeometry args={[0.07, 0.07, 13.2]} />
-        </mesh>
-      ))}
+      <Ballroom />
 
       {/* ============ 2. LONG GALLERY HALL (14.5 × 9.2 × 6.0 m) ============ */}
       <FloorRect cx={corridorCx} cz={10} w={corridorW} d={hallW} mat={mats.floorCorridor} />
