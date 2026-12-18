@@ -1,5 +1,5 @@
 import {
-  ARTWORKS, BALLROOM, CORRIDOR, PROMENADE, ROTUNDA,
+  ARTWORKS, BALLROOM, CORRIDOR, PROMENADE, ROTUNDA, S_WALLS, sWallZ, promenadeHalfHeight,
   type Artwork,
 } from "@/data/rooms";
 import { EAST_PORTRAITS } from "@/lib/ballroomLayout";
@@ -33,10 +33,8 @@ export type SpotSpec = {
   distance: number;
 };
 
-/** Number of spotlights in the reusable rig pool (max fixtures used by any zone). */
+/** Constant count avoids recompiling shaders when moving between rooms. */
 export const LIGHT_POOL_SIZE = 21;
-/** First N pool lights render shadow maps; the rest are shadowless for speed. */
-export const SHADOW_SLOTS = 6;
 
 const DEG = Math.PI / 180;
 
@@ -72,7 +70,7 @@ export function artLightPlacement(art: Artwork): FixturePlacement {
   }
   if (zone === "rotunda") {
     // Lamp at the niche mouth, high above the work.
-    return { kind: "arch", pos: [x + nx * 1.0, 4.55, z + nz * 1.0], target: [x, y - 0.04, z] };
+    return { kind: "arch", ceiling: 4.43, pos: [x + nx * 1.0, 4.2, z + nz * 1.0], target: [x, y - 0.04, z] };
   }
   // Hall and promenade: slim pendant track spot just below the ceiling, out from the wall
   // (far enough that the beam meets the wall at a natural ~25-30° from vertical).
@@ -90,10 +88,10 @@ type ArtTuning = { color: string; ev: number; pad: number; penumbra: number; dis
 
 /** Per-zone gallery spot tuning: colour temperature, target illuminance on the canvas (lux), cone padding. */
 const ART_TUNING: Record<string, ArtTuning> = {
-  ballroom: { color: "#FFE3C2", ev: 2.8, pad: 0.85, penumbra: 0.94, distance: 7 },
-  hall: { color: "#FFE9CC", ev: 2.6, pad: 1.0, penumbra: 0.95, distance: 10 },
-  promenade: { color: "#FFD8AC", ev: 3.0, pad: 0.8, penumbra: 0.95, distance: 8.5 },
-  rotunda: { color: "#FFDFB8", ev: 2.9, pad: 1.15, penumbra: 0.94, distance: 7.5 },
+  ballroom: { color: "#FFE3C2", ev: 1.85, pad: 0.69, penumbra: 0.94, distance: 7 },
+  hall: { color: "#FFE9CC", ev: 1.55, pad: 0.86, penumbra: 0.95, distance: 10 },
+  promenade: { color: "#FFD8AC", ev: 2.45, pad: 0.95, penumbra: 0.95, distance: 8.5 },
+  rotunda: { color: "#FFDFB8", ev: 1.52, pad: 0.7, penumbra: 0.94, distance: 7.5 },
 };
 
 /**
@@ -137,62 +135,36 @@ function spot(
   return { pos, target, color, intensity, angle: angleDeg * DEG, penumbra, distance };
 }
 
-/** Complete, ordered fixture list for a zone. The first SHADOW_SLOTS entries cast real shadows. */
-export function buildZoneLights(zone: ZoneKey): SpotSpec[] {
-  if (zone === "ballroom") {
-    const arts = ARTWORKS.filter((a) => artZone(a) === "ballroom");
-    return [
-      // Central oculus: cool daylight shaft into the middle of the hall.
-      spot([15, 10.95, 10], [15, 0, 10], "#FFF4E4", 880, 17, 0.85, 15),
-      // Two rectangular skylights, angled slightly inward so the shafts graze benches and columns.
-      spot([3.3, 11.0, 10], [6.8, 0, 8.5], "#E9F1FF", 920, 19, 0.9, 17),
-      spot([26.7, 11.0, 10], [23.2, 0, 11.4], "#E9F1FF", 920, 19, 0.9, 17),
-      ...arts.map(artSpotSpec),
-      ...EAST_PORTRAITS.map((p) =>
-        spot([28.72, 7.3, p.z], [29.84, 2.12, p.z], "#FFE3C2", 330, 15, 0.85, 12)
-      ),
-      // Warm cove bounce grazing the barrel vault.
-      spot([15, 9.5, 10], [15, 11.8, 10], "#FFD9AE", 24, 66, 1.0, 6),
-    ];
-  }
+/** Fixed apertures keep the same shadow maps on both sides of a doorway. */
+export const KEY_LIGHTS = [
+  spot([15, 10.95, 10], [15, 0, 10], "#FFF4E4", 720, 26, 0.85, 17),
+  spot([3.3, 11, 10], [7.8, 0, 9.2], "#EDF4FF", 890, 27, 0.84, 18),
+  spot([26.7, 11, 10], [22.2, 0, 10.8], "#EDF4FF", 890, 27, 0.84, 18),
+  spot([100.15, 11.55, 10.95], [102.2, 0, 9.8], "#FFF3DD", 520, 30, 0.76, 17),
+  spot([117, 9, 6.8], [113.8, 0, 10], "#FFF2D9", 360, 33, 0.85, 15),
+];
 
-  if (zone === "hall") {
-    const arts = ARTWORKS.filter((a) => artZone(a) === "hall");
-    const downX = [32.75, 36.25, 39.75, 42.75];
-    return [
-      ...downX.map((x) => spot([x, 5.92, 10], [x, 0, 10], "#FFE2BA", 175, 35, 0.8, 9)),
-      ...arts.map(artSpotSpec),
-    ];
-  }
+export const AISLE_LIGHTS = [51, 58, 66, 74, 81].flatMap(x =>
+  [-1, 1].map(side => {
+    const z = (sWallZ(S_WALLS[0], x) + 10 + side * promenadeHalfHeight(x)) / 2;
+    return { x, z };
+  })
+);
 
-  if (zone === "promenade") {
-    const arts = ARTWORKS.filter((a) => artZone(a) === "promenade");
-    // S-wall works first: they occupy the shadow slots, so their frames and the curved wall cast crisp shadows.
-    const ordered = [...arts.filter((a) => a.bay === "partition"), ...arts.filter((a) => a.bay !== "partition")];
-    return [
-      ...ordered.map(artSpotSpec),
-      // Three dim cove fills down the oval so the dark floor and midnight walls keep a faint gradient.
-      spot([54, 5.15, 10], [54, 0, 10], "#FFC999", 55, 60, 1.0, 10),
-      spot([66, 5.15, 10], [66, 0, 10], "#FFC999", 55, 60, 1.0, 10),
-      spot([78, 5.15, 10], [78, 0, 10], "#FFC999", 55, 60, 1.0, 10),
-    ];
-  }
-
-  if (zone === "rotunda") {
-    const arts = ARTWORKS.filter((a) => artZone(a) === "rotunda");
-    const [cx, cz] = ROTUNDA.centre;
-    return [
-      // Oculus shaft, a touch off-axis so the plinth and bronze sculpture cast a readable soft shadow.
-      spot([cx - 0.7, 10.98, cz + 0.5], [cx + 0.15, 0.4, cz - 0.1], "#FFF3E0", 640, 25, 0.72, 16),
-      ...arts.map(artSpotSpec),
-      // Soft warm uplight grazing the coffered dome.
-      spot([cx, 2.9, cz], [cx, 11.8, cz], "#FFDDB4", 36, 66, 1.0, 12),
-    ];
-  }
-
-  // Garden: warm sun accents on the two sculptures (the sun itself is the directional light).
-  return [
-    spot([114.2, 5.0, 7.5], [113.9, 1.2, 7.5], "#FFF1DA", 90, 19, 0.8, 10),
-    spot([114.2, 5.0, 12.5], [113.9, 1.4, 12.5], "#FFF1DA", 90, 19, 0.8, 10),
-  ];
-}
+export const FILL_LIGHTS = [
+  ...ARTWORKS.map(art => {
+    const spot = artSpotSpec(art);
+    // Diffuse wall wash is baked in the oval. Keep a weaker direct beam
+    // for the brass edges, canvas and specular response of the floor.
+    if (artZone(art) === "promenade") spot.intensity *= 0.34;
+    return spot;
+  }),
+  ...EAST_PORTRAITS.map(p => spot([28.72, 7.3, p.z], [29.84, 2.12, p.z], "#FFE3C2", 170, 16, 0.9, 10)),
+  spot([15, 8.9, 10], [15, 11.8, 10], "#FFEBCE", 19, 73, 0.95, 9),
+  ...[32.75, 36.25, 39.75, 42.75].map(x => spot([x, 5.92, 10], [x, 0, 10], "#FFE9C8", 110, 39, 0.91, 9)),
+  ...AISLE_LIGHTS.map(({ x, z }) => spot([x, 5.3, z], [x, 0, z], "#D2E3FF", 37, 40, 1, 8)),
+  spot([90.2, 5.3, 10], [90.2, 0, 10], "#FFE5C1", 48, 32, 1, 8),
+  // Reflected light from the drum cornice and the smaller bronze in the tenth bay.
+  spot([101.8, 5.6, 10], [101.8, 12, 10], "#FFE2B8", 116, 84, 0.75, 14),
+  spot([105.61, 4.2, 3.4], [105.81, 1.65, 3.05], "#FFDFBE", 28, 34, 0.86, 6),
+];

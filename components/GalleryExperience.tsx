@@ -11,7 +11,7 @@ import { ARTWORKS } from "@/data/rooms";
 import { progressNearPoint } from "@/lib/route";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
-const MOVEMENT_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+const MOVEMENT_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home"]);
 
 export function GalleryExperience() {
   useReducedMotion();
@@ -25,7 +25,7 @@ export function GalleryExperience() {
     return () => mq.removeEventListener("change", update);
   }, []);
   const mode = useGallery((s) => s.mode);
-  const landingOpen = useGallery((s) => s.landingOpen);
+  const inspecting = useGallery((s) => !!s.inspectedId);
 
   useEffect(() => {
     try {
@@ -58,7 +58,7 @@ export function GalleryExperience() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = useGallery.getState();
-      if (s.landingOpen && MOVEMENT_KEYS.has(e.code)) return;
+      if ((s.landingOpen || s.menuOpen || s.detailOpen) && MOVEMENT_KEYS.has(e.code)) return;
       if (s.mode === "journey") {
         if (MOVEMENT_KEYS.has(e.code)) {
           e.preventDefault();
@@ -99,11 +99,11 @@ export function GalleryExperience() {
           <RoomCaption />
           <InspectOverlay />
           <Minimap />
-          <p className="controls-hint" aria-live="polite">
+          {!inspecting && <p className="controls-hint" aria-live="polite">
             {touchHint
-              ? "DRAG LEFT/RIGHT TO LOOK · DRAG UP/DOWN TO WALK · TAP A PAINTING FOR DETAILS"
-              : "WASD OR ARROWS TO WALK · DRAG TO TURN · DOUBLE-CLICK FOR MOUSE LOOK · SCROLL TO MOVE"}
-          </p>
+              ? "DRAG LEFT/RIGHT TO LOOK · DRAG UP/DOWN TO WALK · TAP ART TO VIEW"
+              : "WASD OR SCROLL TO WALK · DRAG TO LOOK · CLICK ART TO VIEW"}
+          </p>}
         </div>
       )}
     </div>

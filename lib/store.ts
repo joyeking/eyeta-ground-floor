@@ -127,6 +127,6 @@ export const useGallery = create<GalleryState>((set, get) => ({
   rotate: (dir) => set((s) => ({ yawDelta: s.yawDelta + dir * 0.38 })),
   setYawDelta: (n) => set({ yawDelta: n }),
   jumpTo: null,
-  requestJump: (x, z) => set({ jumpTo: [x, z] }),
+  requestJump: (x, z) => set({ jumpTo: [x, z], inspectedId: null, detailOpen: false, returning: false, phase: 'done' }),
   clearJump: () => set({ jumpTo: null }),
 }));

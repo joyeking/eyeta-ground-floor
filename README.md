@@ -1,5 +1,5 @@
-> **Live:** https://eyeta-gallery.pages.dev  
-> **Source:** https://github.com/joyeking/eyeta-gallery
+> **Live:** https://eyeta-ground-floor.pages.dev
+> **Source:** https://github.com/joyeking/eyeta-ground-floor
 
 # EYETA — Museum of Art in Addis Ababa
 
@@ -9,7 +9,7 @@ A full rebuild of the Framer design as a guided, scroll/drag 3D journey through 
 
 ```bash
 npm run build
-npx wrangler pages deploy out --project-name eyeta-gallery --branch master
+npx wrangler pages deploy out --project-name eyeta-ground-floor --branch master
 ```
 
 The site is a fully static export, so any static host works. Image files are served directly as WebP (`images.unoptimized`).
@@ -26,20 +26,24 @@ Node 18.18+ required. All imagery is supplied from the user's original high-reso
 `scripts/prepare-images.mjs` regenerates the 2048px WebP textures in `public/artworks` and
 editorial images in `public/images` from `D:\Media\download\Work\ET art`.
 
-## What is implemented
+## Current walkthrough
 
-- Six themed rooms plus a long hall generated from a data-driven floor plan (`data/rooms.ts`) with doorways,
-  wall geometry, a `CatmullRomCurve3` route and a clickable SVG minimap.
-- One-camera motion model (`lib/store.ts`, `components/scene/CameraRig.tsx`): wheel, drag, arrow
-  keys, room jumps and artwork inspection all write to a single `target` progress value that a
-  single frame loop smooths toward.
-- Artwork close-up: click a work → 5-second cubic ease-out glide → VIEW ARTWORK pill → Escape or
-  click-away returns to the journey.
-- Faked warm light pools instead of per-artwork real spotlights; dpr [1,2], fog, shared materials.
-- GALLERY/LIST-style JOURNEY/INDEX toggle, aria-live walk hints, keyboard navigation,
-  reduced-motion handling, WebGL fallback.
-- `/about`, `/menu` (ARTIST / ART WORK / EXHIBITIONS tabs) and `/reservation` (validated booking
-  form with persistent confirmation).
+Three main stops connect the Grand Entrance Hall, Oval Promenade and Domed Rotunda.
+The floor plan also lets visitors stop in the Long Gallery Hall and Sculpture Garden.
+The collection has 45 selectable works, using the original WebP aspect ratios.
+
+- `data/rooms.ts` defines the hang and route. `lib/geometry.ts` and `lib/pathfind.ts`
+  describe obstacles and plan glides to rooms and individual works.
+- `components/scene/HybridRig.tsx` handles walking, turning, room jumps, and
+  inspection. Close-up distance accounts for canvas size, viewport and stanchions.
+- `lib/lighting.ts` positions the fixtures. Five daylight sources use fixed shadow
+  maps, and a pool of 16 direct lights follows the visitor. In the oval,
+  `lib/ovalLightMap.ts` bakes a diffuse wall wash and frame shadows in arc-length
+  coordinates so distant displays stay lit.
+- `components/scene/Rotunda.tsx` builds twelve deep bays and a coffered dome.
+  `Sculpture.tsx` generates the cast forms for the central plinth, niche and garden.
+- **INDEX** offers a collection list. Artist pages, About and Reservations remain
+  available from the menu.
 
 ## Architecture notes
 
@@ -48,11 +52,12 @@ repo findings that informed the implementation. See `../Eyeta-Gallery-Analysis.m
 
 ## Controls
 
-- **W / A / S / D** — walk freely; **↑ / ↓** — forward/backward
-- **Mouse drag** or **← / →** — turn left/right (no vertical look)
-- **Wheel** — move forward/backward along your view direction
-- A gentle guide draws you toward artworks and slows you at a 3.4 m viewing distance, but you can always override it
-- Click artwork — look closer; **Escape** / click away — step back
-- Minimap — jump to a room; **INDEX** — accessible list of all rooms and works
-- Clicking any framed artwork opens a detail panel with the image, artist, room and collection information and a link to the artist page.
-- Artist pages: /artists/mezgebu-tesema, /artists/zerihun-yetmgeta, /artists/julie-mehretu
+- **WASD** to walk; **↑ ↓** to move forward and back; **← →** to turn.
+- **Drag** to look around. Double-click the canvas for pointer lock; Escape releases it.
+  **Page Up / Page Down** tilt the view. **Home** levels it.
+- **Scroll up** to step forward, **down** to step back. On touchscreens, drag
+  horizontally to turn and vertically to walk.
+- **Click or tap a painting** to approach. Select it again or choose **VIEW ARTWORK**
+  for the detail panel. **Escape** closes details, then returns to the previous view.
+- **Floor plan** to choose a space; **INDEX** to find a particular work.
+  Reduced motion skips camera glides.

@@ -141,8 +141,8 @@ export const AEDICULE = {
 
 /** Decorative flanking portraits on the east wall. */
 export const EAST_PORTRAITS = [
-  { id: "east-portrait-1", z: 5.0, image: "/artworks/extra-13.webp", title: "Portrait of a Man", artist: "EYETA Collection", size: [1.0, 1.26] as [number, number] },
-  { id: "east-portrait-2", z: 15.0, image: "/artworks/extra-11.webp", title: "Portrait in Colour", artist: "EYETA Collection", size: [1.0, 1.26] as [number, number] },
+  { id: "east-portrait-1", z: 5.0, image: "/artworks/extra-13.webp", title: "Portrait of a Man", artist: "EYETA Collection", size: [1, 1.25] as [number, number] },
+  { id: "east-portrait-2", z: 15.0, image: "/artworks/extra-11.webp", title: "Portrait in Colour", artist: "EYETA Collection", size: [1, 1.178] as [number, number] },
 ];
 
 export const PORTRAIT_Y = 2.08;

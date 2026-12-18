@@ -1,6 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import * as THREE from "three";
+import { Contact } from "./Contact";
 import { useArtTexture } from "@/lib/useArtTexture";
 import { ALCOVE_X, ARTWORKS, BALLROOM_COLUMN_X, type Artwork as ArtworkType } from "@/data/rooms";
 import {
@@ -397,7 +398,7 @@ function NicheGroup({ cx, north, art, label, stoneGeo, barrelGeo, rosetteGeo, st
           <cylinderGeometry args={[0.055, 0.075, 0.16, 12, 1, true]} />
           <meshBasicMaterial color="#171513" side={THREE.DoubleSide} />
         </mesh>
-        <mesh position={[0, 0.085, 0]}>
+        <mesh position={[0, 0.081, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[0.058, 14]} />
           <meshBasicMaterial color="#FFD9A0" toneMapped={false} />
         </mesh>
@@ -585,6 +586,7 @@ function Bench({ x, z, leatherMat, woodMat, buttonMat, buttonGeo }: {
   }, []);
   return (
     <group position={[x, 0, z]}>
+      <Contact position={[0, 0.006, 0]} width={3.26} depth={1.42} />
       {([-0.22, 0.22] as const).map((oz) => (
         <mesh key={oz} position={[0, 0.36, oz]} material={woodMat}>
           <boxGeometry args={[2.02, 0.12, 0.1]} />
@@ -644,7 +646,7 @@ function Portrait({ z, image, width, height, label, brassMat }: {
         {texture && (
           <mesh receiveShadow>
             <planeGeometry args={[width, height]} />
-            <meshStandardMaterial map={texture} roughness={0.58} metalness={0} envMapIntensity={0.4} />
+            <meshStandardMaterial map={texture} emissiveMap={texture} emissive="#ffffff" emissiveIntensity={0.28} roughness={0.78} metalness={0} envMapIntensity={0.4} />
           </mesh>
         )}
         <group position={[width / 2 + 0.28, -height / 2 + 0.14, 0.01]}>

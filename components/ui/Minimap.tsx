@@ -33,7 +33,7 @@ export function Minimap() {
 
   return (
     <div className="minimap" aria-label="Gallery floor plan">
-      <svg viewBox={`-1.5 -0.5 ${viewW} 21`} role="img" aria-label="Floor plan: Grand Entrance Hall, Long Gallery Hall, Oval Promenade and Domed Rotunda">
+      <svg viewBox={`-1.5 -0.5 ${viewW} 21`} role="group" aria-label="Floor plan: Grand Entrance Hall, Long Gallery Hall, Oval Promenade and Domed Rotunda">
         {/* Zone shapes */}
         <g className="room-zone" onClick={() => jump("ballroom")} role="button" tabIndex={0} aria-label="Go to Grand Entrance Hall"
            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") jump("ballroom"); }}>
@@ -45,10 +45,11 @@ export function Minimap() {
             </g>
           ))}
         </g>
-        <rect x={CORRIDOR.min[0]} y={CORRIDOR.min[1]} width={corridorW} height={corridorD} className="room corridor" onClick={() => jump("promenade")} />
+        <rect x={CORRIDOR.min[0]} y={CORRIDOR.min[1]} width={corridorW} height={corridorD} className={vx > CORRIDOR.min[0] && vx < CORRIDOR.max[0] ? "room corridor active" : "room corridor"} role="button" tabIndex={0} aria-label="Go to Long Gallery Hall" onClick={() => requestJump(33, 10)}
+          onKeyDown={e => { if (e.key === "Enter" || e.key === " ") requestJump(33, 10); }} />
         <g className="room-zone" onClick={() => jump("promenade")} role="button" tabIndex={0} aria-label="Go to Oval Promenade"
            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") jump("promenade"); }}>
-          <path d={ovalPath} className={activeRoomId === "promenade" ? "room active" : "room"} />
+          <path d={ovalPath} className={activeRoomId === "promenade" && vx >= PROMENADE.min[0] ? "room active" : "room"} />
           {sWallPaths.map((d, i) => (
             <path key={i} d={d} className="s-wall" fill="none" />
           ))}
@@ -56,13 +57,14 @@ export function Minimap() {
         <rect x={neckX0} y={8} width={neckX1 - neckX0} height={4} className="room corridor" onClick={() => jump("rotunda")} />
         <g className="room-zone" onClick={() => jump("rotunda")} role="button" tabIndex={0} aria-label="Go to Domed Rotunda"
            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") jump("rotunda"); }}>
-          <circle cx={ROTUNDA.centre[0]} cy={ROTUNDA.centre[1]} r={ROTUNDA.radius} className={activeRoomId === "rotunda" ? "room active" : "room"} />
+          <circle cx={ROTUNDA.centre[0]} cy={ROTUNDA.centre[1]} r={ROTUNDA.radius} className={activeRoomId === "rotunda" && vx <= GARDEN.min[0] ? "room active" : "room"} />
           {NICHE_ANGLES.map((a) => (
             <circle key={a} cx={Number((ROTUNDA.centre[0] + 8.4 * Math.cos(rad(a))).toFixed(3))} cy={Number((ROTUNDA.centre[1] + 8.4 * Math.sin(rad(a))).toFixed(3))} r={0.55} className="niche-dot" />
           ))}
           <circle cx={ROTUNDA.centre[0]} cy={ROTUNDA.centre[1]} r={2.4} className="plinth" />
         </g>
-        <rect x={GARDEN.min[0]} y={GARDEN.min[1]} width={gardenW} height={gardenD} className="room garden" rx={1} />
+        <rect x={GARDEN.min[0]} y={GARDEN.min[1]} width={gardenW} height={gardenD} className={vx > GARDEN.min[0] ? "room garden active" : "room garden"} rx={1} role="button" tabIndex={0} aria-label="Go to Sculpture Garden" onClick={() => requestJump(111.8, 10)}
+          onKeyDown={e => { if (e.key === "Enter" || e.key === " ") requestJump(111.8, 10); }} />
         {/* Doorway gaps */}
         <line x1={0} y1={8} x2={0} y2={12} className="doorway" />
         <line x1={30} y1={8} x2={30} y2={12} className="doorway" />

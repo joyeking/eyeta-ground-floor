@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { ARTWORKS, SPACES } from "@/data/rooms";
+import { ARTWORKS, SPACES, CORRIDOR } from "@/data/rooms";
 import { artistSlugFor } from "@/data/artistWorks";
 import { useGallery } from "@/lib/store";
 
@@ -13,6 +13,7 @@ export function InspectOverlay() {
   const art = ARTWORKS.find((a) => a.id === inspectedId);
   if (!art) return null;
   const room = SPACES.find((r) => r.id === art.roomId);
+  const inHall = art.position[0] > CORRIDOR.min[0] && art.position[0] < CORRIDOR.max[0];
   const slug = artistSlugFor(art.artist);
 
   return (
@@ -29,7 +30,7 @@ export function InspectOverlay() {
           <p className="detail-artist">{art.artist}</p>
           <p className="detail-caption">{art.caption}</p>
           <dl className="detail-meta">
-            <div><dt>ROOM</dt><dd>{room?.label ?? "THE GALLERY"}</dd></div>
+            <div><dt>ROOM</dt><dd>{inHall ? "LONG GALLERY HALL" : room?.label ?? "THE GALLERY"}</dd></div>
             <div><dt>ARTIST</dt><dd>{art.artist}</dd></div>
             <div><dt>COLLECTION</dt><dd>EYETA, Addis Ababa</dd></div>
           </dl>

@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { progressNearPoint } from "@/lib/route";
 import { SPACES, ARTWORKS } from "@/data/rooms";
 import { useGallery } from "@/lib/store";
 import { IndexHero } from "@/components/ui/IndexHero";
@@ -9,7 +10,7 @@ import { IndexHero } from "@/components/ui/IndexHero";
 export function JourneyIndex() {
   const mode = useGallery((s) => s.mode);
   const setMode = useGallery((s) => s.setMode);
-  const requestJump = useGallery((s) => s.requestJump);
+  const inspect = useGallery((s) => s.inspect);
   const closeInspect = useGallery((s) => s.closeInspect);
 
   return (
@@ -35,7 +36,7 @@ export function JourneyIndex() {
                         type="button"
                         className="index-art-btn"
                         onClick={() => {
-                          requestJump(art.position[0] + Math.sin(art.rotationY) * 2.2, art.position[2] + Math.cos(art.rotationY) * 2.2);
+                          inspect(art.id, progressNearPoint(art.position[0], art.position[2]));
                           setMode("journey");
                         }}
                       >

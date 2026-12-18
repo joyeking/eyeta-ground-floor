@@ -8,7 +8,8 @@ import { CIRCLE_COLLIDERS, COLLISION_SEGMENTS } from "./geometry";
  * around the rotunda plinth — instead of cutting through walls.
  */
 
-const CELL = 0.8;
+const CELL = 0.5;
+export const BODY_RADIUS = 0.5;
 const NX = Math.ceil((PLAN_BOUNDS.maxX + 3.2) / CELL);
 const NZ = Math.ceil((PLAN_BOUNDS.maxZ - PLAN_BOUNDS.minZ + 3.4) / CELL);
 const cellCentre = (i: number, j: number): [number, number] => [(i + 0.5) * CELL, (j + 0.5) * CELL];
@@ -23,7 +24,7 @@ function distToSeg(px: number, pz: number, s: (typeof COLLISION_SEGMENTS)[number
   return Math.hypot(px - cx, pz - cz);
 }
 
-function clearance(px: number, pz: number) {
+export function clearance(px: number, pz: number) {
   let d = Infinity;
   for (const s of COLLISION_SEGMENTS) {
     const sd = distToSeg(px, pz, s);
@@ -44,28 +45,28 @@ function blockedGrid() {
   for (let j = 0; j < NZ; j++) {
     for (let i = 0; i < NX; i++) {
       const [x, z] = cellCentre(i, j);
-      if (clearance(x, z) < 0.52) g[j * NX + i] = 1;
+      if (clearance(x, z) < BODY_RADIUS + 0.1) g[j * NX + i] = 1;
     }
   }
   gridCache = g;
   return g;
 }
 
-function nearestFreeCell(x: number, z: number, grid: Uint8Array): [number, number] {
+function nearestFreeCell(x: number, z: number, grid: Uint8Array): [number, number] | null {
   const ci = Math.min(NX - 1, Math.max(0, Math.floor(x / CELL)));
   const cj = Math.min(NZ - 1, Math.max(0, Math.floor(z / CELL)));
-  if (!grid[cj * NX + ci]) return [ci, cj];
-  for (let r = 1; r < 30; r++) {
+
+  for (let r = 0; r < 30; r++) {
     for (let dj = -r; dj <= r; dj++) {
       for (let di = -r; di <= r; di++) {
         if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
         const i = ci + di;
         const j = cj + dj;
-        if (i >= 0 && j >= 0 && i < NX && j < NZ && !grid[j * NX + i]) return [i, j];
+        if (i >= 0 && j >= 0 && i < NX && j < NZ && !grid[j * NX + i] && segmentClear([x, z], cellCentre(i, j))) return [i, j];
       }
     }
   }
-  return [ci, cj];
+  return null;
 }
 
 /** Straight-line visibility at camera-body clearance (for path smoothing). */
@@ -74,7 +75,7 @@ function segmentClear(a: [number, number], b: [number, number]) {
   const steps = Math.max(1, Math.ceil(len / 0.25));
   for (let k = 1; k < steps; k++) {
     const t = k / steps;
-    if (clearance(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) < 0.34) return false;
+    if (clearance(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) < BODY_RADIUS - 0.005) return false;
   }
   return true;
 }
@@ -83,12 +84,14 @@ export type FoundPath = { points: Array<[number, number]>; length: number };
 
 export function findPath(from: [number, number], to: [number, number]): FoundPath {
   const direct = Math.hypot(to[0] - from[0], to[1] - from[1]);
-  if (direct < 0.5) return { points: [from, to], length: direct };
   if (segmentClear(from, to)) return { points: [from, to], length: direct };
 
   const grid = blockedGrid();
-  const [si, sj] = nearestFreeCell(from[0], from[1], grid);
-  const [ti, tj] = nearestFreeCell(to[0], to[1], grid);
+  const source = nearestFreeCell(from[0], from[1], grid);
+  const target = nearestFreeCell(to[0], to[1], grid);
+  if (!source || !target) return { points: [from, from], length: 0 };
+  const [si, sj] = source;
+  const [ti, tj] = target;
   const start = sj * NX + si;
   const goal = tj * NX + ti;
   const gScore = new Float32Array(NX * NZ).fill(Infinity);
@@ -172,6 +175,8 @@ export function findPath(from: [number, number], to: [number, number]): FoundPat
     cells.reverse();
     for (const c of cells) raw.push(c);
   }
+  // Never fall back to a straight flight through a solid wall.
+  if (!found) return { points: [from, from], length: 0 };
   raw.push(to);
 
   // String-pulling: skip ahead wherever a straight line stays clear.

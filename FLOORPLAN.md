@@ -1,5 +1,8 @@
 # EYETA — Ground Floor Plan (three-zone rebuild)
 
+For the current layout, controls and lighting implementation, see [README.md](README.md#current-walkthrough).
+The notes below record the earlier floor plans and design iterations in chronological order.
+
 Fork of `eyeta/` redesigned from the provided ground-floor plan image.
 Non-art rooms from that drawing (offices, art storage/prep, staff room,
 restrooms, coat check, guard/reception clutter, gift shop/bookstore) are

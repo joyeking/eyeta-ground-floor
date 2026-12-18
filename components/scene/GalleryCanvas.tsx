@@ -1,4 +1,5 @@
 "use client";
+import { CAMERA_FOV, EYE_HEIGHT } from "@/lib/camera";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { Suspense } from "react";
@@ -17,9 +18,9 @@ export function GalleryCanvas() {
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={[1, 1.6]}
       gl={{ antialias: true, powerPreference: "high-performance" }}
-      camera={{ fov: 62, near: 0.1, far: 140, position: [2, 2.2, 10] }}
+      camera={{ fov: CAMERA_FOV, near: 0.1, far: 140, position: [2, EYE_HEIGHT, 10] }}
       style={{ background: room.palette.bg, transition: "background 900ms ease" }}
       onCreated={({ gl }) => {
         // Filmic tone mapping rolls off the hot spots of real lights naturally;

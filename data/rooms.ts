@@ -84,7 +84,7 @@ export const BALLROOM_PORTAL_COLUMNS: Array<[number, number]> = [
 ];
 /** Ionic columns framing the hall's entrance arch (x 30) and the promenade portal arch (x 44.5). */
 export const HALL_ARCH_COLUMNS: Array<[number, number]> = [
-  [30.55, 7.25], [30.55, 12.75], [43.95, 7.25], [43.95, 12.75],
+  [30.55, 7.66], [30.55, 12.34], [43.95, 7.66], [43.95, 12.34],
 ];
 
 /** Half-height of the oval promenade at a given world x. */
@@ -184,8 +184,8 @@ const rotundaPalette = { bg: "#2A251F", wall: "#CCC3B2", lamp: "#FFD9AE", accent
 
 export const SPACES: Space[] = [
   { id: "ballroom", name: "Grand Entrance Hall", theme: "Ballroom", min: [0, 3], max: [30, 17], ceiling: 11.4, palette: ballroomPalette, label: "GRAND ENTRANCE HALL", kicker: "NOW ENTERING", center: [15, 10], routeProgress: 0, viewPoint: [3.5, 10] },
-  { id: "promenade", name: "Oval Exhibition Promenade", theme: "Oval Promenade", min: [44.5, 1], max: [87.5, 19], ceiling: 5.4, palette: promenadePalette, label: "OVAL PROMENADE", kicker: "NOW ENTERING", center: [66, 10], routeProgress: 0, viewPoint: [48.5, 10] },
-  { id: "rotunda", name: "Circular Domed Rotunda", theme: "Domed Rotunda", min: [92.8, 1], max: [110.8, 19], ceiling: 7.8, palette: rotundaPalette, label: "DOMED ROTUNDA", kicker: "NOW ENTERING", center: [101.8, 10], routeProgress: 0, viewPoint: [95.8, 10] },
+  { id: "promenade", name: "Oval Exhibition Promenade", theme: "Oval Promenade", min: [44.5, 1], max: [87.5, 19], ceiling: 5.4, palette: promenadePalette, label: "OVAL PROMENADE", kicker: "NOW ENTERING", center: [66, 10], routeProgress: 0, viewPoint: [49.4, 12.85] },
+  { id: "rotunda", name: "Circular Domed Rotunda", theme: "Domed Rotunda", min: [92.8, 1], max: [110.8, 19], ceiling: 7.8, palette: rotundaPalette, label: "DOMED ROTUNDA", kicker: "NOW ENTERING", center: [101.8, 10], routeProgress: 0, viewPoint: [95.6, 10.8] },
 ];
 
 /** Per-zone ambient fill / mood. Picked from the visitor's x position.
@@ -229,10 +229,10 @@ export const ATMOSPHERES: Record<string, Atmosphere> = {
   },
   promenade: {
     key: "promenade", bg: "#070D18",
-    ambient: 0.055, ambientColor: "#93AAD6",
-    hemi: 0.12, sky: "#3D5A86", ground: "#05080F",
+    ambient: 0.14, ambientColor: "#93AAD6",
+    hemi: 0.3, sky: "#3D5A86", ground: "#05080F",
     dir: 0, dirColor: "#FFD9B0", dirPos: [60, 16, 6],
-    env: 0.12, exposure: 1.05,
+    env: 0.21, exposure: 1.05,
     fog: [26, 108],
   },
   rotunda: {
@@ -245,10 +245,10 @@ export const ATMOSPHERES: Record<string, Atmosphere> = {
   },
   garden: {
     key: "garden", bg: "#B9CCD6",
-    ambient: 0.42, ambientColor: "#FFFFFF",
-    hemi: 0.85, sky: "#EAF4FB", ground: "#7F8B6E",
-    dir: 2.6, dirColor: "#FFF3DC", dirPos: [124, 22, 6],
-    env: 0.85, exposure: 0.9,
+    ambient: 0.27, ambientColor: "#FFFFFF",
+    hemi: 0.62, sky: "#EAF4FB", ground: "#7F8B6E",
+    dir: 0.52, dirColor: "#FFF3DC", dirPos: [124, 22, 6],
+    env: 0.48, exposure: 0.9,
     fog: [40, 150],
   },
 };
@@ -257,7 +257,7 @@ export function atmosphereAt(x: number): Atmosphere {
   if (x < BALLROOM.max[0]) return ATMOSPHERES.ballroom;
   if (x < PROMENADE.min[0]) return ATMOSPHERES.hall;
   if (x < ROTUNDA.centre[0] - ROTUNDA.radius) return ATMOSPHERES.promenade;
-  if (x > ROTUNDA.centre[0] + ROTUNDA.radius - 2) return ATMOSPHERES.garden;
+  if (x > ROTUNDA.centre[0] + ROTUNDA.radius) return ATMOSPHERES.garden;
   return ATMOSPHERES.rotunda;
 }
 
@@ -268,8 +268,8 @@ export const DOORWAYS: Doorway[] = [
 
 export const ROUTE_POINTS: Array<[number, number]> = [
   [2, 10], [10, 10], [20, 10], [28, 10], [32, 10], [37.25, 10], [42, 10],
-  [45.6, 10], [48.2, 10.1], [50.6, 12.2], [54.2, 14.2], [58.6, 14.7],
-  [63, 13.9], [66.6, 12.8], [70.5, 11.9], [74.5, 11.3], [78.6, 11.4],
+  [45.6, 10], [47.8, 11.1], [50.6, 13.3], [54.2, 14.2], [58.6, 14.7],
+  [63, 13.9], [66.6, 12.8], [70.5, 13.4], [74.5, 13], [78.6, 12.7],
   [81.8, 11.3], [84.2, 10.4], [87.6, 10], [90.15, 10],
   [95.8, 10], [98.3, 13.5], [101.8, 14.8], [105.3, 13.5], [108.8, 10], [114.8, 10],
 ];
@@ -298,7 +298,7 @@ function sWallArt(base: Omit<Artwork, "position" | "rotationY" | "bay" | "roomId
   return {
     ...base,
     roomId: "promenade",
-    position: [x + nx * off, 1.5, z + nz * off],
+    position: [x + nx * off, 1.62, z + nz * off],
     rotationY: Math.atan2(nx, nz),
     bay: "partition",
     viewDistance: 2.8,
@@ -320,7 +320,7 @@ function ovalArt(base: Omit<Artwork, "position" | "rotationY" | "bay" | "roomId"
   return {
     ...base,
     roomId: "promenade",
-    position: [px + nx * 0.24, 1.5, pz + nz * 0.24],
+    position: [px + nx * 0.24, 1.62, pz + nz * 0.24],
     rotationY: Math.atan2(nx, nz),
     bay: "wall",
     viewDistance: 2.5,
@@ -328,62 +328,62 @@ function ovalArt(base: Omit<Artwork, "position" | "rotationY" | "bay" | "roomId"
 }
 
 function nicheArt(base: Omit<Artwork, "position" | "rotationY" | "bay" | "roomId">, angleDeg: number): Artwork {
-  const [x, z] = onCircle(ROTUNDA.centre[0], ROTUNDA.centre[1], ROTUNDA.radius - 0.3, angleDeg);
-  return { ...base, roomId: "rotunda", position: [x, 1.5, z], rotationY: faceToward(x, z, ROTUNDA.centre[0], ROTUNDA.centre[1]), bay: "niche", viewDistance: 3.2 };
+  const [x, z] = onCircle(ROTUNDA.centre[0], ROTUNDA.centre[1], ROTUNDA.radius - 0.38, angleDeg);
+  return { ...base, roomId: "rotunda", position: [x, 1.62, z], rotationY: faceToward(x, z, ROTUNDA.centre[0], ROTUNDA.centre[1]), bay: "niche", viewDistance: 3.2 };
 }
 
-/* All works re-hung: ten in the ballroom alcoves, ten in the lengthened hall
-   (two on the entrance arch wall + eight on the side-wall bays), twelve on
+/* All works re-hung: ten in the ballroom alcoves, eight in the lengthened hall
+   (four per side, clear of the portal columns), twelve on
    the oval perimeter, six on the single centred S-wall, nine in rotunda niches. */
 export const ARTWORKS: Artwork[] = [
-  { id: "entry-gold", roomId: "ballroom", title: "Gold Face", artist: "EYETA Collection", caption: "A portrait built from warm geometry.", image: "/artworks/extra-01.webp", position: [3, 2.04, 18.52], rotationY: Math.PI, size: [1.6, 1.6], bay: "alcove", viewDistance: 3.6 },
-  { id: "modern-rock", roomId: "ballroom", title: "The Rock", artist: "Mezgebu Tesema", caption: "Landscape as memory.", image: "/artworks/modern-rock.webp", position: [9, 1.84, 18.52], rotationY: Math.PI, size: [2.1, 1.2], bay: "alcove", viewDistance: 3.6 },
-  { id: "entry-hero", roomId: "ballroom", title: "Figures and Suns", artist: "EYETA Collection", caption: "The collection begins here.", image: "/artworks/entry-hero.webp", position: [15, 2.29, 18.52], rotationY: Math.PI, size: [1.7, 2.1], bay: "alcove", viewDistance: 3.6 },
-  { id: "modern-guardian", roomId: "ballroom", title: "Guardian", artist: "Mezgebu Tesema", caption: "A figure keeps watch.", image: "/artworks/modern-guardian.webp", position: [21, 1.89, 18.52], rotationY: Math.PI, size: [1.9, 1.3], bay: "alcove", viewDistance: 3.6 },
-  { id: "study-stone-3", roomId: "ballroom", title: "Stone Study III", artist: "Mezgebu Tesema", caption: "Texture, weight and time.", image: "/artworks/extra-10.webp", position: [27, 1.89, 18.52], rotationY: Math.PI, size: [1.9, 1.3], bay: "alcove", viewDistance: 3.6 },
-  { id: "entry-city", roomId: "ballroom", title: "Addis Ababa", artist: "EYETA Collection", caption: "The city that holds the art.", image: "/artworks/entry-city.webp", position: [3, 2.04, 1.48], rotationY: 0, size: [1.9, 1.6], bay: "alcove", viewDistance: 3.6 },
-  { id: "entry-procession", roomId: "ballroom", title: "Procession", artist: "EYETA Collection", caption: "A movement of people and colour.", image: "/artworks/entry-procession.webp", position: [9, 1.99, 1.48], rotationY: 0, size: [1.8, 1.5], bay: "alcove", viewDistance: 3.6 },
-  { id: "entry-gathering", roomId: "ballroom", title: "The Gathering", artist: "EYETA Collection", caption: "Figures together under the sun.", image: "/artworks/extra-02.webp", position: [15, 2.24, 1.48], rotationY: 0, size: [1.6, 2.0], bay: "alcove", viewDistance: 3.6 },
-  { id: "modern-light", roomId: "ballroom", title: "Golden Drapery", artist: "Mezgebu Tesema", caption: "Light falling across fabric.", image: "/artworks/modern-light.webp", position: [21, 1.84, 1.48], rotationY: 0, size: [1.7, 1.2], bay: "alcove", viewDistance: 3.6 },
-  { id: "study-wall-2", roomId: "ballroom", title: "Rock Face", artist: "Mezgebu Tesema", caption: "A close reading of stone.", image: "/artworks/extra-19.webp", position: [27, 1.89, 1.48], rotationY: 0, size: [1.9, 1.3], bay: "alcove", viewDistance: 3.6 },
+  { id: "entry-gold", roomId: "ballroom", title: "Gold Face", artist: "EYETA Collection", caption: "A portrait built from warm geometry.", image: "/artworks/extra-01.webp", position: [3, 2.248, 18.52], rotationY: Math.PI, size: [1.27, 2.016], bay: "alcove", viewDistance: 3.6 },
+  { id: "modern-rock", roomId: "ballroom", title: "The Rock", artist: "Mezgebu Tesema", caption: "Landscape as memory.", image: "/artworks/modern-rock.webp", position: [9, 1.769, 18.52], rotationY: Math.PI, size: [2.24, 1.059], bay: "alcove", viewDistance: 3.6 },
+  { id: "entry-hero", roomId: "ballroom", title: "Figures and Suns", artist: "EYETA Collection", caption: "The collection begins here.", image: "/artworks/entry-hero.webp", position: [15, 2.283, 18.52], rotationY: Math.PI, size: [1.711, 2.086], bay: "alcove", viewDistance: 3.6 },
+  { id: "modern-guardian", roomId: "ballroom", title: "Guardian", artist: "Mezgebu Tesema", caption: "A figure keeps watch.", image: "/artworks/modern-guardian.webp", position: [21, 1.875, 18.52], rotationY: Math.PI, size: [1.946, 1.269], bay: "alcove", viewDistance: 3.6 },
+  { id: "study-stone-3", roomId: "ballroom", title: "Stone Study III", artist: "Mezgebu Tesema", caption: "Texture, weight and time.", image: "/artworks/extra-10.webp", position: [27, 1.88, 18.52], rotationY: Math.PI, size: [1.929, 1.281], bay: "alcove", viewDistance: 3.6 },
+  { id: "entry-city", roomId: "ballroom", title: "Addis Ababa", artist: "EYETA Collection", caption: "The city that holds the art.", image: "/artworks/entry-city.webp", position: [3, 2.11, 1.48], rotationY: 0, size: [1.746, 1.741], bay: "alcove", viewDistance: 3.6 },
+  { id: "entry-procession", roomId: "ballroom", title: "Procession", artist: "EYETA Collection", caption: "A movement of people and colour.", image: "/artworks/entry-procession.webp", position: [9, 1.97, 1.48], rotationY: 0, size: [1.849, 1.46], bay: "alcove", viewDistance: 3.6 },
+  { id: "entry-gathering", roomId: "ballroom", title: "The Gathering", artist: "EYETA Collection", caption: "Figures together under the sun.", image: "/artworks/extra-02.webp", position: [15, 2.3, 1.48], rotationY: 0, size: [1.386, 2.12], bay: "alcove", viewDistance: 3.6 },
+  { id: "modern-light", roomId: "ballroom", title: "Golden Drapery", artist: "Mezgebu Tesema", caption: "Light falling across fabric.", image: "/artworks/modern-light.webp", position: [21, 1.828, 1.48], rotationY: 0, size: [1.736, 1.175], bay: "alcove", viewDistance: 3.6 },
+  { id: "study-wall-2", roomId: "ballroom", title: "Rock Face", artist: "Mezgebu Tesema", caption: "A close reading of stone.", image: "/artworks/extra-19.webp", position: [27, 1.882, 1.48], rotationY: 0, size: [1.925, 1.283], bay: "alcove", viewDistance: 3.6 },
 
-  // Hall entrance wall (moved from ballroom west wall) and side-wall bays.
-  { id: "entry-wall-2", roomId: "promenade", title: "In the Market", artist: "Mezgebu Tesema", caption: "Colour and movement in the marketplace.", image: "/artworks/extra-17.webp", position: [30.22, 1.5, 7.0], rotationY: Math.PI / 2, size: [1.9, 1.3], bay: "wall", viewDistance: 3.2 },
-  { id: "entry-celebration", roomId: "promenade", title: "Celebration", artist: "Mezgebu Tesema", caption: "Figures in a shared moment.", image: "/artworks/entry-celebration.webp", position: [30.22, 1.5, 13.0], rotationY: Math.PI / 2, size: [1.9, 1.0], bay: "wall", viewDistance: 3.2 },
-  { id: "hall-n-1", roomId: "promenade", title: "Market Study", artist: "Mezgebu Tesema", caption: "A quiet study of trade and colour.", image: "/artworks/mezgebu-02.webp", position: [32.75, 1.5, 14.42], rotationY: Math.PI, size: [1.8, 1.2], bay: "wall", viewDistance: 2.8 },
-  { id: "hall-n-2", roomId: "promenade", title: "Highland Village", artist: "Mezgebu Tesema", caption: "Houses held in the hills.", image: "/artworks/mezgebu-03.webp", position: [36.25, 1.5, 14.42], rotationY: Math.PI, size: [1.9, 1.3], bay: "wall", viewDistance: 2.8 },
-  { id: "hall-n-3", roomId: "promenade", title: "Pillars of Light", artist: "Zerihun Yetmgeta", caption: "Pattern, colour and nation.", image: "/artworks/modern-stained.webp", position: [39.75, 1.5, 14.42], rotationY: Math.PI, size: [1.6, 1.9], bay: "wall", viewDistance: 2.8 },
-  { id: "hall-s-1", roomId: "promenade", title: "Pattern Field", artist: "Zerihun Yetmgeta", caption: "Geometry borrowed from tradition.", image: "/artworks/zerihun-01.webp", position: [32.75, 1.5, 5.58], rotationY: 0, size: [1.7, 1.7], bay: "wall", viewDistance: 2.8 },
-  { id: "hall-s-2", roomId: "promenade", title: "Ancient Script", artist: "Zerihun Yetmgeta", caption: "Signs passed between generations.", image: "/artworks/zerihun-03.webp", position: [36.25, 1.5, 5.58], rotationY: 0, size: [1.6, 1.8], bay: "wall", viewDistance: 2.8 },
-  { id: "hall-s-3", roomId: "promenade", title: "Folded Cloth", artist: "Mezgebu Tesema", caption: "Fabric as a landscape.", image: "/artworks/extra-06.webp", position: [39.75, 1.5, 5.58], rotationY: 0, size: [1.9, 1.2], bay: "wall", viewDistance: 2.8 },
+  // Four pairs aligned with the coffer centres. Keep the last pair clear of the arch bases.
+  { id: "entry-wall-2", roomId: "promenade", title: "In the Market", artist: "Mezgebu Tesema", caption: "Colour and movement in the marketplace.", image: "/artworks/extra-17.webp", position: [42.75, 1.6, 5.6], rotationY: 0, size: [2, 0.805], bay: "wall", viewDistance: 3.2 },
+  { id: "entry-celebration", roomId: "promenade", title: "Celebration", artist: "Mezgebu Tesema", caption: "Figures in a shared moment.", image: "/artworks/entry-celebration.webp", position: [42.75, 1.6, 14.4], rotationY: Math.PI, size: [2, 0.805], bay: "wall", viewDistance: 3.2 },
+  { id: "hall-n-1", roomId: "promenade", title: "Market Study", artist: "Mezgebu Tesema", caption: "A quiet study of trade and colour.", image: "/artworks/mezgebu-02.webp", position: [32.75, 1.6, 14.4], rotationY: Math.PI, size: [1.688, 1.28], bay: "wall", viewDistance: 2.8 },
+  { id: "hall-n-2", roomId: "promenade", title: "Highland Village", artist: "Mezgebu Tesema", caption: "Houses held in the hills.", image: "/artworks/mezgebu-03.webp", position: [36.25, 1.6, 14.4], rotationY: Math.PI, size: [1.918, 1.288], bay: "wall", viewDistance: 2.8 },
+  { id: "hall-n-3", roomId: "promenade", title: "Pillars of Light", artist: "Zerihun Yetmgeta", caption: "Pattern, colour and nation.", image: "/artworks/modern-stained.webp", position: [39.75, 1.6, 14.4], rotationY: Math.PI, size: [1.626, 1.87], bay: "wall", viewDistance: 2.8 },
+  { id: "hall-s-1", roomId: "promenade", title: "Pattern Field", artist: "Zerihun Yetmgeta", caption: "Geometry borrowed from tradition.", image: "/artworks/zerihun-01.webp", position: [32.75, 1.6, 5.6], rotationY: 0, size: [1.592, 1.815], bay: "wall", viewDistance: 2.8 },
+  { id: "hall-s-2", roomId: "promenade", title: "Ancient Script", artist: "Zerihun Yetmgeta", caption: "Signs passed between generations.", image: "/artworks/zerihun-03.webp", position: [36.25, 1.6, 5.6], rotationY: 0, size: [1.491, 1.932], bay: "wall", viewDistance: 2.8 },
+  { id: "hall-s-3", roomId: "promenade", title: "Folded Cloth", artist: "Mezgebu Tesema", caption: "Fabric as a landscape.", image: "/artworks/extra-06.webp", position: [39.75, 1.6, 5.6], rotationY: 0, size: [1.833, 1.244], bay: "wall", viewDistance: 2.8 },
 
-  ovalArt({ id: "story-streets", title: "Addis Streets", artist: "EYETA Collection", caption: "The city in everyday motion.", image: "/artworks/story-streets.webp", size: [1.9, 1.6] }, 156),
-  ovalArt({ id: "contemporary-vortex", title: "Vortex", artist: "Contemporary Collection", caption: "A green field in motion.", image: "/artworks/contemporary-vortex.webp", size: [1.7, 1.7] }, 129),
-  ovalArt({ id: "modern-threshold", title: "Threshold", artist: "Mezgebu Tesema", caption: "An opening into another place.", image: "/artworks/extra-03.webp", size: [1.9, 1.3] }, 102),
-  ovalArt({ id: "story-night", title: "Night City", artist: "Mezgebu Tesema", caption: "The city after dark.", image: "/artworks/extra-07.webp", size: [1.9, 1.6] }, 78),
-  ovalArt({ id: "hall-wall-3", title: "Stone Country", artist: "Mezgebu Tesema", caption: "A wide landscape in stone.", image: "/artworks/extra-22.webp", size: [1.8, 1.3] }, 51),
-  ovalArt({ id: "contemporary-cathedral", title: "Blue Cathedral", artist: "Tewodros Bekele", caption: "A church held in blue.", image: "/artworks/contemporary-cathedral.webp", size: [1.7, 1.7] }, 24),
-  ovalArt({ id: "study-stone-1", title: "Stone Study I", artist: "Mezgebu Tesema", caption: "Rock forms in the highlands.", image: "/artworks/extra-08.webp", size: [1.9, 1.5] }, 204),
-  ovalArt({ id: "contemporary-ember", title: "Ember", artist: "Contemporary Collection", caption: "Red as a starting point.", image: "/artworks/contemporary-ember.webp", size: [1.9, 1.0] }, 231),
-  ovalArt({ id: "story-market", title: "Market Day", artist: "EYETA Collection", caption: "Colour in the marketplace.", image: "/artworks/story-market.webp", size: [2.0, 1.1] }, 258),
-  ovalArt({ id: "study-street", title: "Street Scene", artist: "EYETA Collection", caption: "A moment from the city.", image: "/artworks/extra-16.webp", size: [1.9, 1.2] }, 282),
-  ovalArt({ id: "hall-stone-2", title: "In the Field", artist: "Mezgebu Tesema", caption: "Figures in an open field.", image: "/artworks/mezgebu-05.webp", size: [1.8, 1.2] }, 309),
-  ovalArt({ id: "story-cityscape", title: "Cityscape", artist: "Mezgebu Tesema", caption: "Buildings, light and memory.", image: "/artworks/story-cityscape.webp", size: [1.9, 1.0] }, 336),
-  sWallArt({ id: "contemporary-fragment", title: "Fragment", artist: "Contemporary Collection", caption: "A face assembled from colour.", image: "/artworks/contemporary-fragment.webp", size: [1.5, 1.9] }, S_WALLS[0], 0.2, 1),
-  sWallArt({ id: "story-rhythms", title: "Rhythms", artist: "EYETA Collection", caption: "A face built from geometry.", image: "/artworks/story-rhythms.webp", size: [1.4, 2.0] }, S_WALLS[0], 0.5, 1),
-  sWallArt({ id: "modern-plain", title: "Celebration of the Plain", artist: "Mezgebu Tesema", caption: "Figures beneath a wide sky.", image: "/artworks/extra-04.webp", size: [1.9, 1.2] }, S_WALLS[0], 0.8, 1),
-  sWallArt({ id: "hall-portrait", title: "Portrait in Colour", artist: "EYETA Collection", caption: "A face assembled from bright shapes.", image: "/artworks/extra-11.webp", size: [1.6, 2.0] }, S_WALLS[0], 0.2, -1),
+  ovalArt({ id: "story-streets", title: "Addis Streets", artist: "EYETA Collection", caption: "The city in everyday motion.", image: "/artworks/story-streets.webp", size: [1.933, 1.573] }, 156),
+  ovalArt({ id: "contemporary-vortex", title: "Vortex", artist: "Contemporary Collection", caption: "A green field in motion.", image: "/artworks/contemporary-vortex.webp", size: [1.713, 1.687] }, 129),
+  ovalArt({ id: "modern-threshold", title: "Threshold", artist: "Mezgebu Tesema", caption: "An opening into another place.", image: "/artworks/extra-03.webp", size: [2.004, 1.232] }, 102),
+  ovalArt({ id: "story-night", title: "Night City", artist: "Mezgebu Tesema", caption: "The city after dark.", image: "/artworks/extra-07.webp", size: [1.917, 1.586] }, 78),
+  ovalArt({ id: "hall-wall-3", title: "Stone Country", artist: "Mezgebu Tesema", caption: "A wide landscape in stone.", image: "/artworks/extra-22.webp", size: [1.689, 1.385] }, 51),
+  ovalArt({ id: "contemporary-cathedral", title: "Blue Cathedral", artist: "Tewodros Bekele", caption: "A church held in blue.", image: "/artworks/contemporary-cathedral.webp", size: [1.731, 1.67] }, 24),
+  ovalArt({ id: "study-stone-1", title: "Stone Study I", artist: "Mezgebu Tesema", caption: "Rock forms in the highlands.", image: "/artworks/extra-08.webp", size: [1.905, 1.496] }, 204),
+  ovalArt({ id: "contemporary-ember", title: "Ember", artist: "Contemporary Collection", caption: "Red as a starting point.", image: "/artworks/contemporary-ember.webp", size: [1.889, 1.006] }, 231),
+  ovalArt({ id: "story-market", title: "Market Day", artist: "EYETA Collection", caption: "Colour in the marketplace.", image: "/artworks/story-market.webp", size: [2.206, 0.997] }, 258),
+  ovalArt({ id: "study-street", title: "Street Scene", artist: "EYETA Collection", caption: "A moment from the city.", image: "/artworks/extra-16.webp", size: [1.322, 1.725] }, 282),
+  ovalArt({ id: "hall-stone-2", title: "In the Field", artist: "Mezgebu Tesema", caption: "Figures in an open field.", image: "/artworks/mezgebu-05.webp", size: [2.24, 0.955] }, 309),
+  ovalArt({ id: "story-cityscape", title: "Cityscape", artist: "Mezgebu Tesema", caption: "Buildings, light and memory.", image: "/artworks/story-cityscape.webp", size: [2.045, 0.929] }, 336),
+  sWallArt({ id: "contemporary-fragment", title: "Fragment", artist: "Contemporary Collection", caption: "A face assembled from colour.", image: "/artworks/contemporary-fragment.webp", size: [1.476, 1.931] }, S_WALLS[0], 0.2, 1),
+  sWallArt({ id: "story-rhythms", title: "Rhythms", artist: "EYETA Collection", caption: "A face built from geometry.", image: "/artworks/story-rhythms.webp", size: [1.36, 2.04] }, S_WALLS[0], 0.5, 1),
+  sWallArt({ id: "modern-plain", title: "Celebration of the Plain", artist: "Mezgebu Tesema", caption: "Figures beneath a wide sky.", image: "/artworks/extra-04.webp", size: [1.941, 1.174] }, S_WALLS[0], 0.8, 1),
+  sWallArt({ id: "hall-portrait", title: "Portrait in Colour", artist: "EYETA Collection", caption: "A face assembled from bright shapes.", image: "/artworks/extra-11.webp", size: [1.648, 1.942] }, S_WALLS[0], 0.2, -1),
   sWallArt({ id: "hall-flag", title: "Flag", artist: "EYETA Collection", caption: "Colour as a statement.", image: "/artworks/extra-12.webp", size: [1.7, 1.7] }, S_WALLS[0], 0.5, -1),
-  sWallArt({ id: "hall-man", title: "Portrait of a Man", artist: "EYETA Collection", caption: "A quiet portrait in sepia.", image: "/artworks/extra-13.webp", size: [1.5, 1.9] }, S_WALLS[0], 0.8, -1),
-  nicheArt({ id: "rot-stone-1", title: "Standing Stone", artist: "Mezgebu Tesema", caption: "Stone against a wide sky.", image: "/artworks/mezgebu-04.webp", size: [1.8, 1.2] }, 30),
-  nicheArt({ id: "rot-stone-2", title: "Stone Study II", artist: "Mezgebu Tesema", caption: "A quiet landscape in stone.", image: "/artworks/extra-09.webp", size: [1.9, 1.4] }, 60),
-  nicheArt({ id: "rot-field", title: "Highland Field", artist: "Mezgebu Tesema", caption: "Land held in layers of colour.", image: "/artworks/extra-20.webp", size: [1.8, 1.6] }, 90),
-  nicheArt({ id: "rot-standing", title: "Standing Stone", artist: "Mezgebu Tesema", caption: "A vertical mark in the land.", image: "/artworks/extra-14.webp", size: [1.5, 1.9] }, 120),
-  nicheArt({ id: "rot-blue", title: "Blue Figure", artist: "Mezgebu Tesema", caption: "A figure held in blue light.", image: "/artworks/extra-15.webp", size: [1.5, 2.0] }, 150),
+  sWallArt({ id: "hall-man", title: "Portrait of a Man", artist: "EYETA Collection", caption: "A quiet portrait in sepia.", image: "/artworks/extra-13.webp", size: [1.51, 1.887] }, S_WALLS[0], 0.8, -1),
+  nicheArt({ id: "rot-stone-1", title: "Standing Stone", artist: "Mezgebu Tesema", caption: "Stone against a wide sky.", image: "/artworks/mezgebu-04.webp", size: [1.562, 1.383] }, 30),
+  nicheArt({ id: "rot-stone-2", title: "Stone Study II", artist: "Mezgebu Tesema", caption: "A quiet landscape in stone.", image: "/artworks/extra-09.webp", size: [2.05, 1.142] }, 60),
+  nicheArt({ id: "rot-field", title: "Highland Field", artist: "Mezgebu Tesema", caption: "Land held in layers of colour.", image: "/artworks/extra-20.webp", size: [2.05, 1.305] }, 90),
+  nicheArt({ id: "rot-standing", title: "Standing Stone", artist: "Mezgebu Tesema", caption: "A vertical mark in the land.", image: "/artworks/extra-14.webp", size: [1.092, 2.04] }, 120),
+  nicheArt({ id: "rot-blue", title: "Blue Figure", artist: "Mezgebu Tesema", caption: "A figure held in blue light.", image: "/artworks/extra-15.webp", size: [1.24, 2.04] }, 150),
   nicheArt({ id: "rot-stained", title: "Stained Light", artist: "Tewodros Bekele", caption: "Colour held in lead and glass.", image: "/artworks/extra-05.webp", size: [1.6, 1.6] }, 210),
-  nicheArt({ id: "rot-wall-3", title: "Blue Figure", artist: "Mezgebu Tesema", caption: "A figure in evening light.", image: "/artworks/extra-21.webp", size: [1.5, 1.9] }, 240),
-  nicheArt({ id: "rot-study", title: "Study II", artist: "Zerihun Yetmgeta", caption: "A small study in pattern.", image: "/artworks/zerihun-02.webp", size: [1.6, 1.6] }, 270),
-  nicheArt({ id: "rot-doorway", title: "Doorway", artist: "Mezgebu Tesema", caption: "A portal into a quieter room.", image: "/artworks/extra-18.webp", size: [1.7, 1.4] }, 330),
+  nicheArt({ id: "rot-wall-3", title: "Blue Figure", artist: "Mezgebu Tesema", caption: "A figure in evening light.", image: "/artworks/extra-21.webp", size: [1.025, 2.04] }, 240),
+  nicheArt({ id: "rot-study", title: "Study II", artist: "Zerihun Yetmgeta", caption: "A small study in pattern.", image: "/artworks/zerihun-02.webp", size: [1.398, 1.832] }, 270),
+  nicheArt({ id: "rot-doorway", title: "Doorway", artist: "Mezgebu Tesema", caption: "A portal into a quieter room.", image: "/artworks/extra-18.webp", size: [1.716, 1.387] }, 330),
 ];
 
 export const EDITORIAL = {

@@ -78,8 +78,7 @@ function BallroomPictureLight({ art, glow }: { art: Artwork; glow: THREE.Texture
  * canopy, slim stem and an angled cylindrical head whose lens sits exactly
  * where the zone spotlight is (lib/lighting.ts artLightPlacement).
  */
-function PendantSpot({ art, glow, color }: { art: Artwork; glow: THREE.Texture; color: string }) {
-  const place = artLightPlacement(art);
+function PendantSpot({ place, glow, color }: { place: ReturnType<typeof artLightPlacement>; glow: THREE.Texture; color: string }) {
   const { pos, target, ceiling = 6 } = place;
   const quat = useMemo(() => {
     const dir = new THREE.Vector3(target[0] - pos[0], target[1] - pos[1], target[2] - pos[2]).normalize();
@@ -130,7 +129,9 @@ export function LightPool({ art, color }: { art: Artwork; color: string }) {
   const glow = useMemo(() => getGlow(), []);
   const zone = artZone(art);
   if (zone === "ballroom") return <BallroomPictureLight art={art} glow={glow} />;
-  // Rotunda niches already carry the bronze ArchLamp fixture in FloorPlan.tsx.
-  if (zone === "rotunda") return null;
-  return <PendantSpot art={art} glow={glow} color={color} />;
+  return <PendantSpot place={artLightPlacement(art)} glow={glow} color={color} />;
+}
+
+export function NicheSpot() {
+  return <PendantSpot glow={getGlow()} color="#FFDFBE" place={{ kind: "arch", ceiling: 4.43, pos: [0, 4.2, -7.62], target: [0, 1.65, -8.02] }} />;
 }

@@ -4,11 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { ATMOSPHERES, atmosphereAt } from "@/data/rooms";
-import { useGallery } from "@/lib/store";
-import { LIGHT_POOL_SIZE, SHADOW_SLOTS, buildZoneLights, type ZoneKey } from "@/lib/lighting";
-
-const PARK: [number, number, number] = [0, 60, 0];
-const PARK_TARGET: [number, number, number] = [0, 59, 0];
+import { LIGHT_POOL_SIZE, FILL_LIGHTS, KEY_LIGHTS, type SpotSpec } from "@/lib/lighting";
 
 /**
  * Image-based lighting: a neutral studio probe prefiltered into a PMREM so
@@ -39,145 +35,104 @@ export function EnvLighting() {
  * crossing a doorway feels like light changing, not a switch.
  */
 export function ZoneAmbient() {
-  const zone = useGallery((s) => atmosphereAt(s.visitorPos[0]).key) as ZoneKey;
   const { scene, gl } = useThree();
   const ambient = useRef<THREE.AmbientLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
   const dir = useRef<THREE.DirectionalLight>(null);
-  const atmo = ATMOSPHERES[zone] ?? ATMOSPHERES.ballroom;
+  const color = useMemo(() => new THREE.Color(), []);
+  const initial = ATMOSPHERES.ballroom;
+  useLayoutEffect(() => {
+    scene.environmentIntensity = initial.env;
+  }, [initial, scene]);
 
-  // Start at the current zone's values so the first frame is already correct.
-  const cur = useRef({
-    ambient: atmo.ambient,
-    hemi: atmo.hemi,
-    dir: atmo.dir,
-    env: atmo.env,
-    exposure: atmo.exposure,
-  });
-
-  useEffect(() => {
-    // Light colours change with the zone; jump them (the intensities ease below).
-    if (ambient.current) ambient.current.color.set(atmo.ambientColor);
-    if (hemi.current) {
-      hemi.current.color.set(atmo.sky);
-      hemi.current.groundColor.set(atmo.ground);
+  useFrame(({ camera }, delta) => {
+    const atmo = atmosphereAt(camera.position.x);
+    const k = 1 - Math.exp(-4 * Math.min(delta, 0.08));
+    const blend = (a: number, b: number) => THREE.MathUtils.lerp(a, b, k);
+    const a = ambient.current!, h = hemi.current!, sun = dir.current!;
+    a.color.lerp(color.set(atmo.ambientColor), k);
+    h.color.lerp(color.set(atmo.sky), k);
+    h.groundColor.lerp(color.set(atmo.ground), k);
+    sun.color.lerp(color.set(atmo.dirColor), k);
+    a.intensity = blend(a.intensity, atmo.ambient);
+    h.intensity = blend(h.intensity, atmo.hemi);
+    sun.intensity = blend(sun.intensity, atmo.dir);
+    scene.environmentIntensity = blend(scene.environmentIntensity, atmo.env);
+    gl.toneMappingExposure = blend(gl.toneMappingExposure, atmo.exposure);
+    if (scene.fog instanceof THREE.Fog) {
+      scene.fog.color.lerp(color.set(atmo.bg), k);
+      scene.fog.near = blend(scene.fog.near, atmo.fog[0]);
+      scene.fog.far = blend(scene.fog.far, atmo.fog[1]);
     }
-    if (dir.current) {
-      dir.current.color.set(atmo.dirColor);
-      dir.current.position.set(...atmo.dirPos);
-    }
-  }, [atmo]);
-
-  useFrame((_, delta) => {
-    const k = 1 - Math.exp(-3.2 * Math.min(delta, 0.05));
-    const c = cur.current;
-    c.ambient += (atmo.ambient - c.ambient) * k;
-    c.hemi += (atmo.hemi - c.hemi) * k;
-    c.dir += (atmo.dir - c.dir) * k;
-    c.env += (atmo.env - c.env) * k;
-    c.exposure += (atmo.exposure - c.exposure) * k;
-    if (ambient.current) ambient.current.intensity = c.ambient;
-    if (hemi.current) hemi.current.intensity = c.hemi;
-    if (dir.current) dir.current.intensity = c.dir;
-    scene.environmentIntensity = c.env;
-    gl.toneMappingExposure = c.exposure;
   });
 
   return (
     <>
-      <color attach="background" args={[atmo.bg]} />
-      <fog attach="fog" args={[atmo.bg, atmo.fog[0], atmo.fog[1]]} />
-      <ambientLight ref={ambient} color={atmo.ambientColor} intensity={atmo.ambient} />
-      <hemisphereLight ref={hemi} color={atmo.sky} groundColor={atmo.ground} intensity={atmo.hemi} />
-      <directionalLight ref={dir} position={atmo.dirPos} color={atmo.dirColor} intensity={atmo.dir} />
+      <color attach="background" args={[initial.bg]} />
+      <fog attach="fog" args={[initial.bg, ...initial.fog]} />
+      <ambientLight ref={ambient} color={initial.ambientColor} intensity={initial.ambient} />
+      <hemisphereLight ref={hemi} color={initial.sky} groundColor={initial.ground} intensity={initial.hemi} />
+      <directionalLight ref={dir} position={[6, 16, -4]} color={initial.dirColor} intensity={0} />
     </>
   );
 }
 
 /**
- * Real spotlights. A fixed pool of LIGHT_POOL_SIZE lights is always present
- * (so shaders never recompile); on each zone change every light is re-aimed
- * at that zone's fixtures from lib/lighting.ts. Shadow maps are rendered once
- * per change (static scene + static lights), so they cost nothing per frame.
+ * Only the daylight apertures cast shadows. Fade nearby fittings in by distance
+ * so a lit room remains visible through its doorway. The extra candidate sets
+ * a continuous zero-weight boundary when more fixtures compete for the pool.
  */
 export function LightingRig() {
-  const zone = useGallery((s) => atmosphereAt(s.visitorPos[0]).key) as ZoneKey;
-  const gl = useThree((s) => s.gl);
-  const specs = useMemo(() => buildZoneLights(zone), [zone]);
-  const lights = useRef<Array<THREE.SpotLight | null>>([]);
-  const targets = useMemo(
-    () => Array.from({ length: LIGHT_POOL_SIZE }, () => new THREE.Object3D()),
-    []
-  );
-
-  useLayoutEffect(() => {
-    gl.shadowMap.enabled = true;
-    gl.shadowMap.type = THREE.PCFShadowMap;
-    gl.shadowMap.autoUpdate = false;
-
-    for (let i = 0; i < LIGHT_POOL_SIZE; i++) {
-      const light = lights.current[i];
-      if (!light) continue;
-      const s = specs[i];
-      const tgt = targets[i];
-      if (s) {
-        light.position.set(s.pos[0], s.pos[1], s.pos[2]);
-        tgt.position.set(s.target[0], s.target[1], s.target[2]);
-        light.color.set(s.color);
-        light.intensity = s.intensity;
-        light.angle = s.angle;
-        light.penumbra = s.penumbra;
-        light.distance = s.distance;
-        light.decay = 2;
-      } else {
-        light.position.set(PARK[0], PARK[1], PARK[2]);
-        tgt.position.set(PARK_TARGET[0], PARK_TARGET[1], PARK_TARGET[2]);
-        light.intensity = 0;
-      }
-      light.target = tgt;
-      tgt.updateMatrixWorld();
-      light.updateMatrixWorld();
-      if (light.castShadow) {
-        const cam = light.shadow.camera;
-        cam.near = 0.25;
-        cam.far = s ? Math.min(s.distance || 16, 18) : 1;
-        cam.updateProjectionMatrix();
-        // Soft penumbra edges on the shadow map (PCF radius, in texels).
-        light.shadow.radius = i < 2 ? 4 : 3;
-      }
+  const gl = useThree(s => s.gl);
+  const lights = useMemo(() => Array.from({ length: LIGHT_POOL_SIZE }, (_, i) => {
+    const lamp = new THREE.SpotLight();
+    lamp.intensity = 0;
+    lamp.castShadow = i < KEY_LIGHTS.length;
+    if (lamp.castShadow) {
+      lamp.shadow.mapSize.set(1024, 1024);
+      lamp.shadow.bias = -0.00035;
+      lamp.shadow.normalBias = 0.018;
+      lamp.shadow.radius = 3;
+      lamp.shadow.camera.near = 0.35;
+      aim(lamp, KEY_LIGHTS[i]);
     }
-    // Static scene + static fixtures: render the shadow maps once for this cue.
+    return lamp;
+  }), []);
+  const candidates = useMemo(() => FILL_LIGHTS.map(spec => ({ spec, distance: 0 })), []);
+  useLayoutEffect(() => {
+    gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
-  }, [specs, gl, targets]);
+    return () => lights.forEach(l => l.dispose());
+  }, [gl, lights]);
 
-  return (
-    <>
-      {targets.map((t, i) => (
-        <primitive key={i} object={t} />
-      ))}
-      {Array.from({ length: LIGHT_POOL_SIZE }, (_, i) => (
-        <spotLight
-          key={i}
-          ref={(l) => {
-            lights.current[i] = l;
-          }}
-          castShadow={i < SHADOW_SLOTS}
-          intensity={0}
-          angle={0.5}
-          penumbra={0.8}
-          decay={2}
-          distance={12}
-          color="#ffffff"
-          shadow-mapSize-width={i < 2 ? 1024 : 512}
-          shadow-mapSize-height={i < 2 ? 1024 : 512}
-          shadow-bias={-0.0004}
-          shadow-normalBias={0.035}
-          shadow-camera-near={0.25}
-          shadow-camera-far={16}
-        />
-      ))}
-    </>
-  );
+  useFrame(({ camera }) => {
+    for (const c of candidates) {
+      const [x, , z] = c.spec.pos;
+      c.distance = Math.hypot(x - camera.position.x, z - camera.position.z);
+    }
+    candidates.sort((a, b) => a.distance - b.distance);
+    const n = lights.length - KEY_LIGHTS.length;
+    const edge = Math.min(21, candidates[n].distance);
+    for (let i = 0; i < n; i++) {
+      const { spec, distance } = candidates[i];
+      const lamp = lights[i + KEY_LIGHTS.length];
+      aim(lamp, spec);
+      lamp.intensity *= 1 - THREE.MathUtils.smoothstep(distance, edge - 3, edge);
+    }
+  });
+
+  return <>{lights.map(lamp => <primitive key={lamp.uuid} object={lamp} />)}</>;
+}
+
+function aim(lamp: THREE.SpotLight, spec: SpotSpec) {
+  lamp.position.set(...spec.pos);
+  lamp.target.position.set(...spec.target);
+  lamp.target.updateMatrixWorld();
+  lamp.color.set(spec.color);
+  lamp.intensity = spec.intensity;
+  lamp.angle = spec.angle;
+  lamp.penumbra = spec.penumbra;
+  lamp.distance = spec.distance;
 }
 
 /**
@@ -188,7 +143,7 @@ export function LightingRig() {
 export function ShadowSetup() {
   const scene = useThree((s) => s.scene);
   const gl = useThree((s) => s.gl);
-  useEffect(() => {
+  useLayoutEffect(() => {
     scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -196,7 +151,9 @@ export function ShadowSetup() {
       const lit = mats.some((m) => (m as THREE.MeshStandardMaterial)?.isMeshStandardMaterial);
       if (!lit) return;
       mesh.receiveShadow = true;
-      mesh.castShadow = !mesh.userData?.noCastShadow;
+      // Exclude trim, lenses and rails from the static depth pass.
+      mesh.geometry.computeBoundingSphere();
+      mesh.castShadow = !mesh.userData.noCastShadow && (mesh.geometry.boundingSphere?.radius ?? 0) > 0.13;
     });
     gl.shadowMap.needsUpdate = true;
   }, [scene, gl]);

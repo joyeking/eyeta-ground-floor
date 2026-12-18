@@ -83,8 +83,8 @@ const onCircle = (cx: number, cz: number, r: number, deg: number): [number, numb
 
 function arcSegments(out: Seg2D[], cx: number, cz: number, r: number, from: number, to: number, step = 7) {
   let prev = onCircle(cx, cz, r, from);
-  for (let a = from + step; a <= to; a += step) {
-    const p = onCircle(cx, cz, r, a);
+  for (let a = from; a < to; a += step) {
+    const p = onCircle(cx, cz, r, Math.min(to, a + step));
     out.push({ x1: prev[0], z1: prev[1], x2: p[0], z2: p[1] });
     prev = p;
   }
@@ -123,8 +123,8 @@ export const COLLISION_SEGMENTS: Seg2D[] = (() => {
   // Low brass stanchion ropes keep visitors a step back from every canvas.
   for (const cx of ALCOVE_X) {
     out.push(
-      { x1: cx - 1.55, z1: BALLROOM.min[1] - 0.57, x2: cx + 1.55, z2: BALLROOM.min[1] - 0.57 },
-      { x1: cx + 1.55, z1: BALLROOM.max[1] + 0.57, x2: cx - 1.55, z2: BALLROOM.max[1] + 0.57 }
+      { x1: cx - 1.55, z1: BALLROOM.min[1] + 0.64, x2: cx + 1.55, z2: BALLROOM.min[1] + 0.64 },
+      { x1: cx + 1.55, z1: BALLROOM.max[1] - 0.64, x2: cx - 1.55, z2: BALLROOM.max[1] - 0.64 }
     );
   }
   // Ballroom end walls with the arched entrance (west, z 8-12) and hall portal (east, z 8-12) gaps.
@@ -153,16 +153,18 @@ export const COLLISION_SEGMENTS: Seg2D[] = (() => {
     { x1: PROMENADE.max[0], z1: 8, x2: ROTUNDA.centre[0] - ROTUNDA.radius, z2: 8 },
     { x1: PROMENADE.max[0], z1: 12, x2: ROTUNDA.centre[0] - ROTUNDA.radius, z2: 12 }
   );
-  // Rotunda circular wall, leaving west (180deg) and east (0deg) portal arcs open.
+  // Follow the front of the piers, joining each portal to its passage.
   const [rcx, rcz] = ROTUNDA.centre;
-  for (let a = 0; a < 360; a += 5) {
-    const mid = a + 2.5;
-    const nearEast = Math.min(mid, 360 - mid);
-    const nearWest = Math.abs(mid - 180);
-    if (nearEast < 13 || nearWest < 13) continue;
-    const p1 = onCircle(rcx, rcz, ROTUNDA.radius, a);
-    const p2 = onCircle(rcx, rcz, ROTUNDA.radius, a + 5);
-    out.push({ x1: p1[0], z1: p1[1], x2: p2[0], z2: p2[1] });
+  const opening = 1.83;
+  const r = 8;
+  const gap = Math.asin(opening / r) * 180 / Math.PI;
+  arcSegments(out, rcx, rcz, r, gap, 180 - gap, 4);
+  arcSegments(out, rcx, rcz, r, 180 + gap, 360 - gap, 4);
+  for (const side of [-1, 1]) {
+    for (const edge of [-1, 1]) {
+      out.push({ x1: rcx + side * Math.sqrt(r * r - opening * opening), z1: rcz + edge * opening,
+        x2: rcx + side * ROTUNDA.radius, z2: rcz + edge * 2 });
+    }
   }
   // Sculpture garden hedge lines.
   out.push(
@@ -188,6 +190,8 @@ export const CIRCLE_COLLIDERS: CircleCollider[] = [
   ),
   // Ionic columns on pedestals framing the hall's two arches.
   ...HALL_ARCH_COLUMNS.map(([x, z]) => ({ x, z, r: 0.62 })),
+  ...S_WALLS.flatMap(wall => [wall.x0, wall.x1].map(x => ({ x, z: wall.z0, r: 0.28 }))),
+  { x: ROTUNDA.centre[0] + 4.01, z: ROTUNDA.centre[1] - 6.95, r: 0.46 },
   { x: ROTUNDA.centre[0], z: ROTUNDA.centre[1], r: 2.45 },
   { x: GARDEN.min[0] + 3, z: 7.5, r: 0.55 },
   { x: GARDEN.min[0] + 3, z: 12.5, r: 0.55 },
